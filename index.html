@@ -95,6 +95,15 @@ fieldset:disabled{opacity:.4}
 #over td{padding:4px 8px}
 #bt td{overflow-wrap:anywhere}#bt td:last-child{white-space:nowrap}
 #riderErr{color:#a81c15;font-weight:700}
+.panel .sync{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:12px;font-size:16px;line-height:1.3}
+.sync i{flex:none;width:12px;height:12px;border-radius:50%;background:#6b4f33}
+.sync span{flex:1}
+.sync[data-state=saved] i{background:#1b7f4b}.sync[data-state=syncing] i{background:var(--sea)}.sync[data-state=failed] i{background:var(--red)}
+.sync button,#bt button{min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:none;font-size:16px}
+.sync button:hover,#bt button:hover{background:#fff}.sync button:disabled{opacity:.5;cursor:default}
+.link{border:0;background:none;padding:12px 6px;font-size:16px;text-decoration:underline}
+#riderList{display:grid;gap:8px;margin-top:14px}#riderList .alt{margin:0}
+#fScope span{font-size:16px}
 </style>
 </head>
 <body>
@@ -126,7 +135,9 @@ fieldset:disabled{opacity:.4}
   <fieldset id="fGears"><legend>Gears</legend><label><input type="radio" name="gears" id="gA" value="auto" checked><span>Automatic</span></label><label><input type="radio" name="gears" id="gM" value="manual"><span>Manual</span></label></fieldset>
   <fieldset id="fLevel"><legend>Rivals</legend><label><input type="radio" name="level" id="l0" value="0" checked><span>Club</span></label><label><input type="radio" name="level" id="l1" value="1"><span>National</span></label><label><input type="radio" name="level" id="l2" value="2"><span>World</span></label></fieldset>
   <p id="levelNote" class="note"></p>
+  <p id="as" class="note" hidden>Racing as <b></b><button id="swap" class="link" type="button">Not you?</button></p>
   <button id="start" class="go" type="button">Start race</button>
+  <p class="sync" data-sync role="status" hidden><i></i><span></span><button type="button" data-retry>Retry Sync</button></p>
   <div class="two"><button class="alt" type="button" data-open="garage">Garage</button><button class="alt" type="button" data-open="board">Leaderboard</button></div>
   <dl class="keys">
     <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Gas and brake (or W, S)</dd>
@@ -144,6 +155,7 @@ fieldset:disabled{opacity:.4}
   <h2 id="oh"></h2><p id="op"></p><p id="oprize" class="bank"><span></span><b data-bank></b></p>
   <label id="who" class="who">Leaderboard name<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
   <p id="onote" class="note" role="status" hidden></p>
+  <p class="sync" data-sync role="status" hidden><i></i><span></span><button type="button" data-retry>Retry Sync</button></p>
   <button id="join" class="alt" type="button" data-join hidden>Join the global leaderboard</button>
   <table><tbody id="ot"></tbody></table>
   <button id="again" class="go" type="button">Race again</button><div class="two"><button class="alt" type="button" data-open="garage">Garage</button><button class="alt" type="button" data-open="board">Leaderboard</button></div><button id="toMenu" class="alt" type="button">Change settings</button>
@@ -156,17 +168,19 @@ fieldset:disabled{opacity:.4}
 </section>
 <section id="board" class="panel" role="dialog" aria-label="Leaderboard" hidden>
   <h2>Leaderboard</h2>
-  <fieldset id="fScope" hidden><legend>Scores</legend><label><input type="radio" name="scope" value="all" checked><span>Global</span></label><label><input type="radio" name="scope" value="here"><span>This browser</span></label></fieldset>
+  <fieldset id="fScope" hidden><legend>Scores</legend><label><input type="radio" name="scope" value="all" checked><span>Global</span></label><label><input type="radio" name="scope" value="riders"><span>All Riders</span></label><label><input type="radio" name="scope" value="here"><span>This browser</span></label></fieldset>
   <fieldset id="fBoard"><legend>Mode</legend><label><input type="radio" name="bmode" value="gp" checked><span>Grand Prix</span></label><label><input type="radio" name="bmode" value="sprint"><span>Sprint</span></label><label><input type="radio" name="bmode" value="ko"><span>Knockout</span></label><label><input type="radio" name="bmode" value="trial"><span>Time trial</span></label></fieldset>
   <table><tbody id="bt"></tbody></table>
   <p id="bnote" class="note" role="status"></p>
+  <p class="sync" data-sync="always" role="status" hidden><i></i><span></span><button type="button" data-retry>Retry Sync</button></p>
   <button id="bjoin" class="alt" type="button" data-join hidden>Choose a username</button>
   <button class="go" type="button" data-back>Done</button>
 </section>
 <section id="rider" class="panel" role="dialog" aria-label="Choose a username" hidden>
-  <h2>Pick a username</h2>
-  <p>Your best time in each mode goes on the global leaderboard, where anyone can see it. No account needed.</p>
-  <label class="who">Username<input id="riderName" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="riderHelp riderErr"></label>
+  <h2 id="riderHead">Pick a username</h2>
+  <p id="riderText"></p>
+  <div id="riderList"></div>
+  <label class="who"><span id="riderLabel">Username</span><input id="riderName" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="riderHelp riderErr"></label>
   <p id="riderHelp" class="note">2 to 14 letters, numbers, spaces, dots, dashes or underscores. You can't change it later.</p>
   <p id="riderErr" class="note" role="alert"></p>
   <button id="claim" class="go" type="button">Save username</button>
@@ -186,7 +200,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, mod=(a,
 const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('coastgp.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('coastgp.'+k,JSON.stringify(v))}catch{}}};
+const mem={}; // what couldn't be written, so a full or blocked storage doesn't lose this visit's progress
+const store={get(k,d){if(k in mem)return mem[k];try{return JSON.parse(localStorage.getItem('coastgp.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('coastgp.'+k,JSON.stringify(v));delete mem[k]}catch{mem[k]=v}}};
 
 /* ---------- tuning: world units, 12000 u/s = 300 km/h ---------- */
 const SL=200, RW=1500, VMAX=12000, VIEW=240, STEER=1.9, PUSH=.7, DT=1/60;
@@ -347,7 +362,7 @@ function knockout(){ // once all but two are over the line, the last two are out
   const gone=all.slice(keep);
   gone.forEach((r,i)=>{r.out=koLap;r.pos=keep+1+i});
   out.unshift(...gone);riders=riders.filter(r=>!r.out);
-  if(P.out){P.fin=raceT;P.over=raceT+2;say('Knocked out',2.4);snd.hit(.5)}
+  if(P.out){P.fin=raceT;P.over=raceT+2;finish();say('Knocked out',2.4);snd.hit(.5)}
   else{say(gone.map(r=>r.name).join(' and ')+' out',2);snd.beep(560)}
   koLap++;
 }
@@ -364,7 +379,7 @@ function step(dt){
   if(!P.fin&&P.d>=LEN*(P.laps+1)){
     const t=raceT-P.lapAt;P.lapAt=raceT;P.laps++;P.last=t;
     const best=store.get('lap',null),rec=best==null||t<best;if(rec){store.set('lap',t);P.rec=1}
-    if(P.laps==LAPS){P.fin=raceT;P.over=raceT+2;say('Finished '+ord(place()),2.4);snd.beep(660)}
+    if(P.laps==LAPS){P.fin=raceT;P.over=raceT+2;finish();say('Finished '+ord(place()),2.4);snd.beep(660)}
     else say((P.laps==LAPS-1?'Final lap, ':'Lap ')+fmt(t)+(rec&&best!=null?', new best':''),2.4)}
   knockout();
   if(P.over&&raceT>P.over)results();
@@ -488,62 +503,89 @@ function notes(){
   $('levelNote').textContent=m.solo?`Your bike tops out at ${kmhTop(bike)} km/h.`:`Fastest rival ${Math.round(LEVEL[l][1]*300)} km/h, your bike ${kmhTop(bike)} km/h.`;
   for(const e of document.querySelectorAll('[data-bank]'))e.textContent=bank.toLocaleString('en')+' credits';
 }
-function start(){readOpt();snd.init();fresh=null;state='grid';reset();keys={};count=0;lit=-1;show();document.activeElement?.blur()}
-function menu(){state='menu';reset();P.d=30*SL;P.v=7000;P.gear=3;riders.forEach((r,i)=>{r.d=P.d+2200+i*2600;r.v=8000});notes();show('menu')}
+function start(){readOpt();snd.init();fresh=null;state='grid';freshen();reset();net.load();P.by=net.me?net.uid:null;keys={};count=0;lit=-1;show();document.activeElement?.blur()}
+function menu(){state='menu';freshen();reset();P.d=30*SL;P.v=7000;P.gear=3;riders.forEach((r,i)=>{r.d=P.d+2200+i*2600;r.v=8000});notes();show('menu')}
 let held='race';
 function pause(){if(state!='race'&&state!='grid')return;held=state;state='paused';keys={};show('pause');$('resume').focus()}
 function resume(){state=held;last=0;snd.init();show();document.activeElement?.blur()}
+function finish(){ // called the moment the race ends, so closing the page before the results still keeps the run
+  const m=MODES[opt.mode],n=place(),run={name:net.who(P.by)?.me.name||store.get('name','You'),t:P.fin,laps:P.out||m.laps,level:m.solo?null:opt.level,bike:bikeLevel(),at:Date.now()};
+  if(P.by)run.by=P.by; // whoever was racing when the race started
+  const rank=record(run),prize=m.solo?300+(rank==1?200:0):Math.round(PRIZE[n-1]*m.pay*PAYLEVEL[opt.level]*(P.out||m.laps)/m.laps/10)*10;
+  bank=store.get('bank',bank)+prize;store.set('bank',bank);
+  P.done={run,rank,prize,better:!!P.by&&net.queue(P.by,opt.mode,run)};net.flush();
+}
 function results(){
-  const m=MODES[opt.mode],LAPS=m.laps,n=place();
+  const m=MODES[opt.mode],LAPS=m.laps,n=place(),{run,rank,prize,better}=P.done;
   if(!P.out)for(let i=0;i<60*240&&riders.some(r=>!r.fin);i++){raceT+=DT;P.d+=9000*DT;for(const r of riders){stepRider(r,DT);if(!r.fin&&r.d>=LEN*LAPS)r.fin=raceT}} // let the rest come home
   state='over';
-  const rank=record({name:net.me?.name||store.get('name','You'),t:P.fin,laps:P.out||LAPS,level:m.solo?null:opt.level,bike:bikeLevel()});
-  const prize=m.solo?300+(rank==1?200:0):Math.round(PRIZE[n-1]*m.pay*PAYLEVEL[opt.level]*(P.out||LAPS)/LAPS/10)*10;
-  bank+=prize;store.set('bank',bank);
   $('oh').textContent=m.solo?fmt(P.fin):P.out?'Knocked out':n==1?'You won':'You finished '+ord(n);
   const best=store.get('lap',P.last);
   $('op').textContent=(m.solo?'':P.out?`Out on lap ${P.out}, ${ord(n)} of 8. `:`Race time ${fmt(P.fin)}. `)+(best?`Best lap ever ${fmt(best)}. `:'')+(rank?`${ord(rank)} ${net.on?`of your runs in ${m.name}`:`on the ${m.name} leaderboard`}.`:'');
   $('oprize').firstElementChild.textContent=`You earned ${prize.toLocaleString('en')} credits`;
-  $('who').hidden=!rank||!!net.me;$('name').value=store.get('name','');
+  $('who').hidden=!rank||!!run.by;$('name').value=store.get('name','');
   const me={...P,name:'You'}, home=[...riders,...(P.out?[]:[me])].sort((a,b)=>P.out?b.d-a.d:a.fin-b.fin), all=[...home,...out.map(r=>r===P?me:r)];
   $('ot').innerHTML=m.solo?'':all.map((r,i)=>`<tr${r===me?' class="me"':''}><td>${i+1}</td><td>${r.name}</td><td>${r.out?'Out on lap '+r.out:P.out?'Through':i?'+'+(r.fin-all[0].fin).toFixed(2):fmt(r.fin)}</td></tr>`).join('');
   notes();show('over');$('again').focus();
-  postRun(opt.mode,{t:P.fin,laps:P.out||LAPS,level:m.solo?null:opt.level,bike:bikeLevel()});
+  postRun(opt.mode,run,better);
 }
 
 /* ---------- leaderboard: ten best runs per mode, kept in this browser ---------- */
 function record(run){
+  boards=store.get('boards',boards); // another tab may have added runs
   const list=[...(boards[opt.mode]||[]),run].sort((a,b)=>b.laps-a.laps||a.t-b.t).slice(0,10), i=list.indexOf(run);
   boards[opt.mode]=list;store.set('boards',boards);fresh=i<0?null:run;return i+1;
 }
-function boardRows(rows){ // rows: [rank, name, bike level, result, mine]
-  $('bt').replaceChildren(...rows.map(([n,name,b,res,mine])=>{const tr=document.createElement('tr');if(mine)tr.className='me';
-    for(const v of [n,name,'Bike level '+b,res]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}));
+const sameRun=(a,b)=>!!a&&!!b&&a.t===b.t&&a.laps===b.laps&&a.at===b.at&&a.bike===b.bike;
+function editRun(mode,run,change){Object.assign(run,change);boards=store.get('boards',boards);const r=(boards[mode]||[]).find(r=>sameRun(r,run));if(r)Object.assign(r,change);store.set('boards',boards)}
+function freshen(){ // pick up credits, parts and runs saved by another tab
+  bank=store.get('bank',bank);boards=store.get('boards',boards);Object.assign(parts,store.get('parts',{}));bike=bikeFor(parts)}
+function boardRows(rows){ // rows: [cells, mine, claim]; claim is set on a run that isn't linked to a username yet
+  $('bt').replaceChildren(...rows.map(([cells,mine,claim])=>{const tr=document.createElement('tr');if(mine)tr.className='me';
+    for(const v of cells){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+    if(claim){const b=document.createElement('button');b.type='button';b.textContent='This is mine';b.onclick=claim;tr.lastElementChild.append(document.createElement('br'),b)}
+    return tr}));
 }
 let boardAsk=0;
 async function drawBoard(){
   const mode=picked('bmode'),LAPS=MODES[mode].laps,name=MODES[mode].name,ask=++boardAsk;
-  $('fScope').hidden=!net.on;$('bjoin').hidden=true;
-  if(!net.on||picked('scope')=='here'){
-    const list=boards[mode]||[];
-    boardRows(list.map((r,i)=>[i+1,r.name,r.bike,r.laps<LAPS?'Out on lap '+r.laps:fmt(r.t),r===fresh]));
-    $('bnote').textContent=list.length?'Your ten best runs, saved in this browser.':`No ${name} runs yet. Finish one to set the first time.`;return}
+  const scope=net.on?picked('scope'):'here';
+  $('fScope').hidden=!net.on;$('bjoin').hidden=true;$('fBoard').hidden=scope=='riders';drawSync();
+  if(scope=='riders')return drawRiders(ask);
+  if(scope=='here'){
+    boards=store.get('boards',boards);const list=boards[mode]||[],mine=net.me?list.filter(r=>net.claimable(mode,r)):[];
+    boardRows(list.map((r,i)=>[[i+1,r.name,'Bike level '+r.bike,r.laps<LAPS?'Out on lap '+r.laps:fmt(r.t)],sameRun(r,fresh),mine.includes(r)&&(()=>claimRun(mode,r))]));
+    $('bnote').textContent=list.length?'The ten best runs saved in this browser.'+(mine.length?` Runs marked "This is mine" aren't linked to a username. Only add ones you rode yourself; they go online as ${net.me.name}.`:''):`No ${name} runs yet. Finish one to set the first time.`;return}
   boardRows([]);$('bnote').textContent='Loading times…';
   try{
-    await net.flush().catch(()=>{});
+    await Promise.race([net.flush(),new Promise(r=>setTimeout(r,4000))]); // a slow send mustn't hold up the board
     const {rows,mine}=await net.top(mode);
     if(ask!=boardAsk)return;
-    const line=r=>[r.rank,r.name,r.bike,fmt(r.cs/100),r.uid==net.uid];
+    const line=r=>[[r.rank,r.name,'Bike level '+r.bike,fmt(r.cs/100)],!!net.me&&r.uid==net.uid];
     boardRows([...rows,...(mine?[mine]:[])].map(line));
-    $('bnote').textContent=(rows.length?`Each rider's best ${name} time, fastest first.`:`No ${name} times yet. Set the first one.`)+(mode=='ko'?' Only riders who last all four laps are ranked.':'')+(net.pending[mode]&&net.me?" Your latest best hasn't been sent yet.":'');
+    $('bnote').textContent=(rows.length?`Each rider's best ${name} time, fastest first.`:`No ${name} times yet. Set the first one.`)+(mode=='ko'?' Only riders who last all four laps are ranked.':'')+(net.pending[mode]&&net.me?" Your latest best hasn't been sent yet.":'')+(net.me&&(boards[mode]||[]).some(r=>net.claimable(mode,r))?" Some runs here aren't linked to a username. See This browser.":'');
   }catch(e){if(ask!=boardAsk)return;$('bnote').textContent=e.message+' Your own runs are under This browser.'}
   $('bjoin').hidden=!!net.me;
 }
 
+async function drawRiders(ask){ // everyone with a username. Kept apart from the ranked boards, which only hold finished races
+  boardRows([]);$('bnote').textContent='Loading riders…';
+  try{
+    const list=await net.directory();if(ask!=boardAsk)return;
+    boardRows(list.map(r=>[[r.name,r.modes.length?r.modes.map(m=>MODES[m].name).join(', '):r.known?'Unranked':'Not checked'],!!net.me&&nameKey(r.name)==nameKey(net.me.name)]));
+    const un=list.filter(r=>!r.modes.length&&r.known).length;
+    $('bnote').textContent=`${list.length} rider${list.length==1?'':'s'}, with the modes each has a time in.`+(un?' Unranked riders have a username but no global time yet.':'');
+  }catch(e){if(ask!=boardAsk)return;$('bnote').textContent=e.message+' Your own runs are under This browser.'}
+  $('bjoin').hidden=!!net.me;
+}
+function claimRun(mode,run){ // "This is mine" on a run nobody's username is linked to
+  if(!net.me)return;editRun(mode,run,{by:net.uid,name:net.me.name});net.queue(net.uid,mode,run);net.flush();drawBoard()}
+
 /* ---------- online: Firebase over plain HTTPS ----------
    names/{key}            who owns a username; key is the name in lower case without spaces
    players/{uid}          the username each browser's anonymous sign-in has claimed
-   boards/{mode}/scores/{uid}   that player's best time, in hundredths of a second */
+   boards/{mode}/scores/{uid}   that player's best time, in hundredths of a second
+   riders/{key}            the public list of usernames: a name and nothing else */
 const nameKey=n=>n.toLowerCase().replaceAll(' ','');
 const tidy=n=>n.trim().replace(/\s+/g,' ');
 const nameOK=n=>/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,13}$/.test(n)&&nameKey(n).length>1;
@@ -552,11 +594,25 @@ const nameOK=n=>/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,13}$/.test(n)&&nameKey(n).length>
 const RUDE_ANY=/^(?:.*(n+(i+|1+|l)[g69]{2,}[aeu340]|n+(i+|1+|l)[g69]+l+[e3]+[t7]+|f+[a4]+[g69]+[o0][t7]+|f+[uv]+c+k+|c+[uv]+n+[t7]+|c+[o0]+c+k+[s5z]+[uv]+c+k+|d+(i+|1+|l)c+k+h+[e3]+[a4]+d+|[s5z]+[uv]+c+k+m+y+|[a4]+[s5z]{2,}h+[o0]+l+[e3]+|[a4]+r+[s5z]+[e3]+h+[o0]+l+[e3]+|h+((i+|1+|l)|1|l+)[t7]l+[e3]r+|[s5z]+(i+|1+|l)[e3]+[g69]+h+[e3]+(i+|1+|l)l+|r+[e3]+[t7]+[a4]+r+d+|[s5z]+h+[e3]+m+[a4]+l+[e3]+|w+[e3]+[t7]+[b8]+[a4]+c+k+|r+[a4]+[g69]+h+[e3]+[a4]+d+|[t7]+[o0]+w+[e3]+l+h+[e3]+[a4]+d+|j+(i+|1+|l)[g69]+[a4]+[b8]+[o0]{2,}|p+[o0]+r+c+h+m+[o0]+n+k+[e3]+y+|w+h+[o0]+r+[e3]+|p+[e3]+d+[o0]+p+h+(i+|1+|l)l+|p+[a4]+[e3]+d+[o0]+p+h+(i+|1+|l)l+|d+(i+|1+|l)l+d+[o0]+|[b8]+l+[o0]+w+j+[o0]+[b8]+|h+[a4]+n+d+j+[o0]+[b8]+|c+[uv]+m+[s5z]+h+[o0]+[t7]+|[b8]+[a4]+[s5z]+[t7]+[a4]+r+d+|k+(i+|1+|l)l{2,}y+[o0]+[uv]+r+[s5z]+[e3]+l+f+).*)$/, RUDE_WORD=/^(?:(.*[ _.-])?[0-9]*(n+(i+|1+|l)[g69]+|n+(i+|1+|l)[g69]+[a4]+|n+(i+|1+|l)[g69]+[a4]+[s5z]+|n+(i+|1+|l)[g69]+[s5z]+|n+(i+|1+|l)[g69]+[e3]+r+[s5z]+|f+[a4]+[g69]+|f+[a4]+[g69]+[s5z]+|f+[uv]+k+|f+[uv]+k+[e3]+r+|f+[uv]+k+(i+|1+|l)n+[g69]+|f+[uv]+k+[s5z]+|([b8]+[uv]+l{2,}|d+(i+|1+|l)p+|h+[o0]+r+[s5z]+[e3]+|[b8]+[a4]+[t7]+|d+[o0]+[g69]+|[e3]+[a4]+[t7]+)?[s5z]+h+(i+|1+|l)[t7]+([s5z]+|[t7]+y+|[t7]+[e3]+r+|h+[e3]+[a4]+d+|f+[a4]+c+[e3]+|[b8]+[a4]+[g69]+|h+[o0]+l+[e3]+)?|[b8]+(i+|1+|l)[t7]+c+h+([e3]+[s5z]+|y+|[a4]+[s5z]{2,})?|p+[uv]+[s5z]{2,}(y+|(i+|1+|l)|(i+|1+|l)[e3]+[s5z]+)|[s5z]+l+[uv]+[t7]+([s5z]+|[t7]+y+)?|(n+[e3]+[o0]+)?n+[a4]+z+(i+|1+|l)[s5z]*|k{3,}|k+(i+|1+|l)k+[e3]+[s5z]*|[s5z]+p+(i+|1+|l)c+[s5z]*|c+h+(i+|1+|l)n+k+[s5z]*|[g69]+[o0]{2,}k+[s5z]*|p+[a4]+k+(i+|1+|l)[s5z]*|[b8]+[e3]+[a4]+n+[e3]+r+[s5z]*|[t7]+r+[a4]+n{2,}(y+|(i+|1+|l)[e3]+[s5z]+)|k+[a4]+f{2,}(i+|1+|l)r+[s5z]*|r+[a4][p][e3][s5z]*|r+[a4][p](i+|1+|l)[s5z]+[t7]+[s5z]*|p+h+[uv]+c+k+([e3]+r+|(i+|1+|l)n+[g69]+)?|k+[uv]+n+[t7]+[s5z]*|p+[e3]+d+[o0]+[s5z]*|p+[o0]+r+n+([o0]+|h+[uv]+[b8]+|[s5z]+[t7]+[a4]+r+)?|p+[e3]+n+(i+|1+|l)[s5z]+|v+[a4]+[g69]+(i+|1+|l)n+[a4]+|[t7]+w+[a4]+[t7]+[s5z]*|w+[a4]+n+k+([e3]+r+|[e3]+r+[s5z]+)?|[t7]+(i+|1+|l)[t7]+[s5z]+|[t7]+(i+|1+|l)[t7]{2,}(i+|1+|l)[e3]+[s5z]+|c+[uv]+m+|j+(i+|1+|l)z{2,}|k+y+[s5z]+)[0-9]*([ _.-].*)?)$/;
 const offensive=n=>{const name=n.toLowerCase(),joined=name.replace(/[ _.-]/g,'').replaceAll('scunthorpe','');return RUDE_ANY.test(joined)||RUDE_WORD.test(name)||RUDE_WORD.test(joined)};
 const oops=(message,code)=>Object.assign(Error(message),{code});
+const LAST=360000; // the server takes times under an hour
+const goodRun=(mode,r)=>r&&r.laps==MODES[mode].laps&&r.t>0&&Math.round(r.t*100)<LAST&&Number.isInteger(r.bike);
 const net={
   on:!!(FIREBASE.apiKey&&FIREBASE.projectId),
-  ...{me:null,auth:null,best:{},pending:{}},...store.get('net',{}), // me: claimed name, best: times the server has, pending: times still to send
+  // the rider racing now. me: username, auth: anonymous sign-in, best: times the server has, pending: times still to send
+  me:null,auth:null,best:{},pending:{},
+  others:{}, // the same four things for other riders who use this browser, by uid
+  sending:null,again:false,err:null,tries:0,signing:{},
   get uid(){return this.auth?.uid},
-  save(){store.set('net',{me:this.me,auth:this.auth,best:this.best,pending:this.pending})},
+  load(){ // storage is the truth: another tab may have changed it
+    const s=store.get('net',null);if(s){this.me=s.me||null;this.auth=s.auth||null;this.best=s.best||{};this.pending=s.pending||{}}
+    this.others=store.get('riders',{})},
+  save(){store.set('net',{me:this.me,auth:this.auth,best:this.best,pending:this.pending});store.set('riders',this.others)},
+  who(uid){return !uid?null:uid==this.uid&&this.me?this:this.others[uid]||null},
+  edit(uid,change){this.load();const w=this.who(uid);if(w){change(w);this.save()}return w},
+  all(){return[...(this.me?[this.uid]:[]),...Object.keys(this.others)]},
+  // whose run it is. Runs from before riders were recorded count only if they carry a username this browser owns
+  owner(r){return r.by?(this.who(r.by)?r.by:null):this.all().find(u=>nameKey(this.who(u).me.name)==nameKey(r.name||''))||null},
+  claimable(mode,r){return goodRun(mode,r)&&!this.owner(r)&&Math.round(r.t*100)<Math.min(this.best[mode]??1/0,this.pending[mode]?.cs??1/0)},
   root:`projects/${FIREBASE.projectId}/databases/(default)/documents`,
   async call(url,opt={}){
     const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),10000);let r,data;
@@ -564,41 +620,112 @@ const net={
     catch{throw oops("Couldn't reach the global leaderboard.",0)}finally{clearTimeout(timer)}
     if(!r.ok){const e=(Array.isArray(data)?data[0]:data)?.error;throw oops(r.status==429?'The global leaderboard is at its daily limit. Try again tomorrow.':r.status>=500?"The global leaderboard isn't available right now.":"The global leaderboard didn't accept that.",r.status+':'+(e?.message||''))}
     return data},
-  async token(){
-    const a=this.auth;if(a&&a.until>Date.now()+60000)return a.id;
-    return this.signing??=(async()=>{try{
-      const json=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      let d;
-      if(a)try{d=await this.call('https://securetoken.googleapis.com/v1/token',json({grant_type:'refresh_token',refresh_token:a.refresh}));d={uid:d.user_id,id:d.id_token,refresh:d.refresh_token,life:d.expires_in}}
-        catch(e){if(!/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.code))throw e;this.auth=this.me=null;this.best={};this.save();throw oops('Your sign-in here has ended. Pick a new username to keep posting times.',401)}
-      else{d=await this.call('https://identitytoolkit.googleapis.com/v1/accounts:signUp',json({returnSecureToken:true}));d={uid:d.localId,id:d.idToken,refresh:d.refreshToken,life:d.expiresIn}}
-      this.auth={uid:d.uid,id:d.id,refresh:d.refresh,until:Date.now()+d.life*1000};this.save();return d.id}finally{this.signing=null}})()},
+  // one tab at a time where the browser can do that; a stuck tab holds the others up for 15 seconds at most
+  async lock(job){
+    if(!navigator.locks)return job();
+    let begun=false;const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),15000);
+    try{return await navigator.locks.request('coastgp.sync',{signal:stop.signal},()=>{begun=true;return job()})}
+    catch(e){if(begun)throw e;return job()}finally{clearTimeout(timer)}},
+  ended:e=>/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.code),
+  async renew(a,force){ // a sign-in that works now: the same one, a refreshed one, or a new one if there is none
+    const left=a?a.until-Date.now():0;if(a&&!force&&left>60000&&left<3700000)return a;
+    const json=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    let d;
+    if(a){d=await this.call('https://securetoken.googleapis.com/v1/token',json({grant_type:'refresh_token',refresh_token:a.refresh}));d={uid:d.user_id,id:d.id_token,refresh:d.refresh_token,life:d.expires_in}}
+    else{d=await this.call('https://identitytoolkit.googleapis.com/v1/accounts:signUp',json({returnSecureToken:true}));d={uid:d.localId,id:d.idToken,refresh:d.refreshToken,life:d.expiresIn}}
+    return{uid:d.uid,id:d.id,refresh:d.refresh,until:Date.now()+d.life*1000}},
+  token(uid,force){
+    return this.signing[uid]??=(async()=>{await null;try{
+      const w=this.who(uid);if(!w)throw oops('That rider is no longer in this browser.',401);
+      const a=await this.renew(w.auth,force);this.edit(uid,w=>w.auth=a);return a.id
+    }catch(e){if(!this.ended(e))throw e;this.drop(uid);throw oops('Your sign-in here has ended. Pick a new username to keep posting times.',401)}
+    finally{delete this.signing[uid]}})()},
+  drop(uid){ // the server no longer knows this sign-in. Its unsent times stay in the browser as ordinary runs
+    this.load();const w=this.who(uid);if(!w)return;for(const m in w.pending)this.putBack(m,w.pending[m],w.me.name);
+    if(w==this){this.me=this.auth=null;this.best={};this.pending={}}else delete this.others[uid];this.save()},
+  putBack(mode,p,name){
+    boards=store.get('boards',boards);const list=boards[mode]||=[];
+    if(MODES[mode]&&!list.some(r=>r.laps==MODES[mode].laps&&Math.round(r.t*100)==p.cs)){list.push({name:name||'You',t:p.cs/100,laps:MODES[mode].laps,level:p.level<0?null:p.level,bike:p.bike});list.sort((a,b)=>b.laps-a.laps||a.t-b.t);store.set('boards',boards)}},
+  // signed: a function that gives an id token, and a renewed one when called with true
   async db(path,body,signed){
-    const headers={};if(body)headers['Content-Type']='application/json';if(signed)headers.Authorization='Bearer '+await this.token();
-    return this.call('https://firestore.googleapis.com/v1/'+this.root+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body)})},
+    for(let force=false;;force=true){
+      const headers={};if(body)headers['Content-Type']='application/json';if(signed)headers.Authorization='Bearer '+await signed(force);
+      try{return await this.call('https://firestore.googleapis.com/v1/'+this.root+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body)})}
+      catch(e){if(!signed||force||!String(e.code).startsWith('401'))throw e}}},
   async read(path,signed){try{return this.plain(await this.db(path,null,signed))}catch(e){if(String(e.code).startsWith('404'))return null;throw e}},
   plain(doc){const o={};for(const [k,v] of Object.entries(doc.fields||{}))o[k]=v.integerValue!==undefined?+v.integerValue:Object.values(v)[0];return o},
-  put(path,data,fresh){const fields={};for(const [k,v] of Object.entries(data))fields[k]=typeof v=='number'?{integerValue:String(v)}:{stringValue:v};
-    return{update:{name:this.root+path,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],...(fresh?{currentDocument:{exists:false}}:{})}},
-  async claim(name){
-    await this.token();const key=nameKey(name),uid=this.uid;
+  put(path,data,fresh,stamp=true){const fields={};for(const [k,v] of Object.entries(data))fields[k]=typeof v=='number'?{integerValue:String(v)}:{stringValue:v};
+    return{update:{name:this.root+path,fields},...(stamp?{updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}:{}),...(fresh?{currentDocument:{exists:false}}:{})}},
+
+  /* usernames: the first one in this browser, or one more rider when "adding" */
+  claim(name,adding){return this.lock(async()=>{
+    this.load();const key=nameKey(name);let listed=false;
+    if(!adding&&this.me)return; // another tab has just picked one
+    const known=this.all().find(u=>nameKey(this.who(u).me.name)==key);if(known)return this.swap(known);
+    let a=adding?store.get('spare',null):this.auth; // a sign-in left from a name that was refused is used again
+    const keep=x=>{a=x;if(adding)store.set('spare',a);else{this.load();this.auth=a;this.save()}};
+    const signed=async force=>{try{keep(await this.renew(a,force))}catch(e){if(!a||!this.ended(e))throw e;keep(await this.renew(null))}return a.id};
+    await signed();
     const got=async()=>{ // what the server says, so a lost reply can't strand a name
-      const p=await this.read('/players/'+uid,true);if(p){this.me={name:p.name};return true}
-      if(await this.read('/names/'+key))throw oops('That username is taken. Try another.',409);return false};
-    if(!await got())try{await this.db(':commit',{writes:[this.put('/names/'+key,{uid,name},true),this.put('/players/'+uid,{name,key},true)]},true);this.me={name}}
-      catch(e){if(!await got())throw String(e.code).startsWith('403')?oops('Please choose another username.',409):e}
-    for(const m in MODES)for(const r of boards[m]||[])if(r.laps==MODES[m].laps)this.queue(m,r); // bring along times already set in this browser
-    this.save()},
-  queue(mode,r){const cs=Math.round(r.t*100),old=Math.min(this.best[mode]??1/0,this.pending[mode]?.cs??1/0);
-    if(cs<old){this.pending[mode]={cs,bike:r.bike,level:r.level??-1};this.save()}return cs<old},
-  flush(){return this.sending??=(async()=>{await null;try{ // the pause lets "sending" be set before it is cleared
-    if(!this.on||!this.me)return;
-    for(const mode of Object.keys(this.pending)){const p=this.pending[mode];await this.token();
-      const path=`/boards/${mode}/scores/${this.uid}`;let cs=p.cs;
-      try{await this.db(':commit',{writes:[this.put(path,{name:this.me.name,...p})]},true)}
-      catch(e){if(!String(e.code).startsWith('403'))throw e;const had=await this.read(path);if(!had||had.cs>p.cs)throw e;cs=had.cs} // refused because the server already has a better one
-      this.best[mode]=cs;if(this.pending[mode]===p)delete this.pending[mode];this.save()}
-  }finally{this.sending=null}})()},
+      const p=await this.read('/players/'+a.uid,signed);if(p){name=p.name;return true}
+      const taken=await this.read('/names/'+key).catch(e=>{if(String(e.code).startsWith('403'))return true;throw e}); // someone else's record can't be read, only noticed
+      if(taken)throw oops('That username is taken. Try another.',409);return false};
+    if(!await got())try{await this.db(':commit',{writes:[ // all three or none; the rules insist on it too
+        this.put('/names/'+key,{uid:a.uid,name},true),this.put('/players/'+a.uid,{name,key},true),this.put('/riders/'+key,{name},true,false)]},signed);listed=true}
+      catch(e){if(!await got())throw /^4(03|09)/.test(e.code)?oops('Please choose another username.',409):e}
+    this.load();this.shelve();this.me={name};this.auth=a;this.best={};this.pending={};delete this.others[a.uid];this.save();if(adding)store.set('spare',null);
+    if(listed){store.set('listed',[...new Set([...store.get('listed',[]),key])]);this.seen=null}})},
+  shelve(){if(this.me)this.others[this.uid]={me:this.me,auth:this.auth,best:this.best,pending:this.pending,listed:this.others[this.uid]?.listed}},
+  swap(uid){this.load();const w=this.others[uid];if(!w||uid==this.uid&&this.me)return;this.shelve();delete this.others[uid];this.me=w.me;this.auth=w.auth;this.best=w.best;this.pending=w.pending;this.save()},
+
+  /* sending times */
+  queue(uid,mode,r){if(!goodRun(mode,r))return false;let better=false;
+    this.edit(uid,w=>{const cs=Math.round(r.t*100);better=cs<Math.min(w.best[mode]??1/0,w.pending[mode]?.cs??1/0);if(better)w.pending[mode]={cs,bike:r.bike,level:r.level??-1}});return better},
+  recover(){ // finished runs in this browser that belong to one of its riders and beat what the server has from them
+    if(!this.on)return;this.load();boards=store.get('boards',boards);
+    if(!this.me&&Object.keys(this.pending).length){for(const m in this.pending)if(MODES[m])this.putBack(m,this.pending[m],store.get('name','You'));this.pending={};this.save()} // set before a username was picked: nobody's yet
+    for(const m in MODES)for(const r of boards[m]||[]){const u=this.owner(r);if(u)this.queue(u,m,r)}},
+  jobs(){return this.all().flatMap(uid=>{const w=this.who(uid);return Object.keys(w.pending).filter(m=>MODES[m]).map(mode=>({uid,mode,...w.pending[mode]}))})},
+  async post({uid,mode,cs,bike,level}){
+    const path=`/boards/${mode}/scores/${uid}`,name=this.who(uid).me.name;
+    try{await this.db(':commit',{writes:[this.put(path,{name,cs,bike,level})]},f=>this.token(uid,f));return cs}
+    catch(e){if(!String(e.code).startsWith('403'))throw e;
+      const had=await this.read(path);if(had&&had.cs<=cs)return had.cs; // refused because the server already has one as good
+      throw oops(`The global leaderboard refused ${uid==this.uid?'your':name+"'s"} ${MODES[mode].name} time.`,e.code)}},
+  flush(){ // never throws: what went wrong is in err
+    if(!this.on)return Promise.resolve();
+    if(this.sending){this.again=true;return this.sending}
+    this.load();if(!this.jobs().length){this.err=null;drawSync();return Promise.resolve()}
+    const work=async()=>{
+      const tried={};this.err=null;
+      for(;;){
+        this.load();const j=this.jobs().find(j=>tried[j.uid+j.mode]!=j.cs);if(!j)break;tried[j.uid+j.mode]=j.cs;
+        try{const cs=await this.post(j);
+          this.edit(j.uid,w=>{w.best[j.mode]=Math.min(cs,w.best[j.mode]??1/0);if(w.pending[j.mode]?.cs>=cs)delete w.pending[j.mode]});this.seen=null;
+        }catch(e){this.err=e;if(e.code===0||/^(429|5)/.test(e.code))break} // no use trying the rest; a refused time doesn't hold up the others
+      }};
+    this.sending=(async()=>{await null;try{do{this.again=false;await this.lock(work)}while(this.again&&this.jobs().length)}
+      catch(e){this.err=e}finally{this.sending=null;this.later();drawSync()}})();
+    drawSync();return this.sending},
+  later(){ // try again by itself while the trouble looks temporary
+    clearTimeout(this.timer);if(!this.err){this.tries=0;return}
+    if(this.err.code===0||/^5/.test(this.err.code))this.timer=setTimeout(()=>this.flush(),Math.min(300000,30000*2**this.tries++))},
+  async list(){ // put this browser's usernames in the public rider list, once
+    if(!this.on)return;this.load();const done=store.get('listed',[]);
+    for(const uid of this.all()){const w=this.who(uid);if(!w)continue;const name=w.me.name,key=nameKey(name);if(done.includes(key))continue;
+      try{await this.db(':commit',{writes:[this.put('/riders/'+key,{name},true,false)]},f=>this.token(uid,f))}
+      catch(e){if(!await this.read('/riders/'+key).catch(()=>null))continue}
+      store.set('listed',[...new Set([...store.get('listed',[]),key])]);this.seen=null}},
+  async retry(){this.recover();this.tries=0;await this.flush();await this.list().catch(()=>{})},
+  status(){ // [state, words]
+    const n=this.jobs().length,wait=n?` ${n} time${n>1?'s':''} waiting to send.`:'';
+    if(!this.me&&!n)return this.err?['failed','Sync Failed. '+this.err.message]:['none','kept in this browser only.'];
+    if(this.sending)return['syncing','Syncing…'];
+    if(navigator.onLine===false||this.err?.code===0)return['offline','Offline.'+(wait||' Everything so far is saved.')];
+    if(this.err)return['failed','Sync Failed. '+this.err.message];
+    if(n)return['syncing','Syncing…'];
+    return['saved','Saved.'+(Object.keys(this.best).length?'':' Finish a race to get ranked.')]},
+
   async rank(mode,cs){
     const d=await this.db(`/boards/${mode}:runAggregationQuery`,{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'scores'}],where:{fieldFilter:{field:{fieldPath:'cs'},op:'LESS_THAN',value:{integerValue:String(cs)}}}},aggregations:[{alias:'n',count:{}}]}});
     return 1+Number(d[0].result.aggregateFields.n.integerValue)},
@@ -608,49 +735,77 @@ const net={
     rows.forEach((r,i)=>r.rank=i&&rows[i-1].cs==r.cs?rows[i-1].rank:i+1); // equal times share a place
     let mine=null;const cs=this.best[mode];
     if(this.me&&cs&&!rows.some(r=>r.uid==this.uid)&&rows.length==50){const own=await this.read(`/boards/${mode}/scores/${this.uid}`);if(own)mine={...own,uid:this.uid,rank:await this.rank(mode,own.cs)}}
-    return{rows,mine}}
+    return{rows,mine}},
+  async directory(){ // the rider list joined with the four boards. Kept for five minutes to spare the free plan's daily reads
+    if(this.seen&&Date.now()-this.seen.at<300000)return this.seen.list;
+    const MOST=500,names=(path,from)=>this.db(path+':runQuery',{structuredQuery:{from:[{collectionId:from}],select:{fields:[{fieldPath:'name'}]},limit:MOST}}).then(d=>d.filter(r=>r.document).map(r=>this.plain(r.document).name));
+    const modes=Object.keys(MODES),[all,...got]=await Promise.all([names('','riders').catch(e=>{if(String(e.code).startsWith('403'))return[];throw e}),...modes.map(m=>names('/boards/'+m,'scores'))]);
+    const by={},add=n=>by[nameKey(n)]??={name:n,modes:[],known:got.every(g=>g.length<MOST)};
+    all.forEach(add);got.forEach((g,i)=>g.forEach(n=>add(n).modes.push(modes[i])));
+    const list=Object.keys(by).sort().map(k=>by[k]);this.seen={at:Date.now(),list};return list}
 };
+net.load();
+function drawSync(){
+  const [state,words]=net.status(),busy=state=='syncing';
+  for(const e of document.querySelectorAll('[data-sync]')){e.hidden=!net.on;e.dataset.state=state;const t='Race times: '+words,s=e.querySelector('span'),b=e.querySelector('button');if(s.textContent!=t)s.textContent=t;
+    b.hidden=state=='none'||e.dataset.sync!='always'&&state!='failed'&&state!='offline';b.disabled=busy}
+  $('as').hidden=!net.me;if(net.me)$('as').querySelector('b').textContent=net.me.name;
+}
+for(const b of document.querySelectorAll('[data-retry]'))b.onclick=async()=>{await net.retry();drawSync();if(!$('board').hidden)drawBoard()};
 let posting=0;
-async function postRun(mode,run){
-  const say=t=>{$('onote').textContent=t;$('onote').hidden=!t},id=++posting,name=MODES[mode].name;
-  $('join').hidden=!net.on||!!net.me;
+async function postRun(mode,run,better){
+  const say=t=>{$('onote').textContent=t;$('onote').hidden=!t},id=++posting,name=MODES[mode].name,uid=run.by;
+  $('join').hidden=!net.on||!!uid||run.laps<MODES[mode].laps&&!!net.me;
   if(!net.on)return say('');
   if(run.laps<MODES[mode].laps)return say('Last all four laps to get a global time.');
-  const better=net.queue(mode,run);
-  if(!net.me)return say('Pick a username to put this time on the global leaderboard.');
-  if(!better&&!net.pending[mode])return say(`Your global best in ${name} is still ${fmt(net.best[mode]/100)}.`);
+  if(!uid)return say('Pick a username to put this time on the global leaderboard.');
+  if(!goodRun(mode,run))return say('Only times under an hour go on the global leaderboard.');
+  if(!better&&!net.who(uid)?.pending[mode]&&net.who(uid)?.best[mode])return say(`Your global best in ${name} is still ${fmt(net.who(uid).best[mode]/100)}.`);
   say('Sending your time…');
-  try{
-    await net.flush();if(net.pending[mode])await net.flush();
-    const n=await net.rank(mode,net.best[mode]).catch(()=>0);
-    if(id==posting)say(`${better?'New global best':'Global best'} in ${name}: ${fmt(net.best[mode]/100)}${n?`, ${place_(n)} worldwide`:''}.`);
-  }catch(e){if(id==posting){say(e.message+(net.me?" Your time is saved and will be sent later.":''));$('join').hidden=!!net.me}}
+  await net.flush();if(net.who(uid)?.pending[mode])await net.flush();
+  const w=net.who(uid),best=w?.best[mode];
+  if(!w||w.pending[mode]||!best){if(id==posting){say((net.err?.message||"Couldn't send your time.")+(w?' Your time is saved and will be sent later.':''));$('join').hidden=!!w}return}
+  const n=await net.rank(mode,best).catch(()=>0);
+  if(id==posting)say(`${better?'New global best':'Global best'} in ${name}: ${fmt(best/100)}${n?`, ${place_(n)} worldwide`:''}.`);
 }
 const place_=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 
 /* choosing a username: asked before the first race, or from the leaderboard and results */
 let askFrom='menu',later=false;
-const askName=()=>{askFrom=['menu','over','board'].find(p=>!$(p).hidden)||'menu';$('riderErr').textContent='';if(!$('riderName').value)$('riderName').value=store.get('name','').replace(/^You$/,'');show('rider');$('riderName').focus({preventScroll:true})};
+const askName=()=>{askFrom=['menu','over','board'].find(p=>!$(p).hidden)||'menu';$('riderErr').textContent='';
+  const adding=!!net.me;$('riderHead').textContent=adding?"Who's racing?":'Pick a username';
+  $('riderText').textContent=adding?'Pick who is riding so each time goes to the right person. The bike and credits in this browser are shared.':'Your best time in each mode goes on the global leaderboard, where anyone can see it. No account needed.';
+  $('riderLabel').textContent=adding?'New rider':'Username';$('skip').textContent=adding?'Cancel':'Not now';
+  $('riderList').replaceChildren(...(adding?net.all():[]).map(u=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=net.who(u).me.name+(u==net.uid?' (racing now)':'');
+    b.onclick=()=>{if($('claim').disabled)return;net.swap(u);store.set('name',net.me.name);net.flush();backFromName()};return b}));
+  if(adding)$('riderName').value='';else if(!$('riderName').value)$('riderName').value=store.get('name','').replace(/^You$/,'');
+  show('rider');$('riderName').focus({preventScroll:true})};
 let racing=false;
 const go=()=>{if(net.on&&!net.me&&!later){racing=true;askName()}else start()};
-const leaveName=()=>{if($('claim').disabled)return;later=true;if(racing){racing=false;start()}else backFromName()};
-function backFromName(){show(askFrom);notes();if(askFrom=='board')drawBoard();$(askFrom).querySelector('.go').focus({preventScroll:true})}
+const leaveName=()=>{if($('claim').disabled)return;if(!net.me)later=true;if(racing){racing=false;start()}else backFromName()};
+function backFromName(){show(askFrom);notes();drawSync();if(askFrom=='board')drawBoard();$(askFrom).querySelector('.go').focus({preventScroll:true})}
 async function claimName(){
   const name=tidy($('riderName').value);if($('claim').disabled)return;snd.init();
   if(!nameOK(name)){$('riderErr').textContent='Use 2 to 14 letters, numbers, spaces, dots, dashes or underscores, starting with a letter or number.';$('riderName').focus();return}
   if(offensive(name)){$('riderErr').textContent='Please choose another username.';$('riderName').focus();return}
   $('riderErr').textContent='';$('claim').disabled=$('skip').disabled=true;$('claim').textContent='Checking…';
   try{
-    await net.claim(name);store.set('name',net.me.name);
-    if(racing){racing=false;net.flush().catch(()=>{});start()}
-    else{if(askFrom=='over'){if(fresh){fresh.name=net.me.name;store.set('boards',boards)}$('who').hidden=true;postRunAgain()}backFromName()}
+    await net.claim(name,!!net.me);store.set('name',net.me.name);$('riderName').value='';
+    const run=state=='over'&&P.done?.run; // the race just finished is theirs; older unnamed runs are left for them to pick
+    if(run&&!run.by){editRun(opt.mode,run,{by:net.uid,name:net.me.name});if(fresh)Object.assign(fresh,{by:run.by,name:run.name});P.done.better=net.queue(net.uid,opt.mode,run);$('who').hidden=true;postRun(opt.mode,run,P.done.better)}
+    net.recover();net.flush().then(()=>net.list()).catch(()=>{});
+    if(racing){racing=false;start()}else backFromName()
   }catch(e){$('riderErr').textContent=e.message+(e.code===409?'':' You can race now and choose a name later.');$('riderName').focus()}
   finally{$('claim').disabled=$('skip').disabled=false;$('claim').textContent='Save username'}
 }
-const postRunAgain=()=>{const r=fresh||(boards[opt.mode]||[]).find(r=>r.laps==MODES[opt.mode].laps);if(r)postRun(opt.mode,r);else $('join').hidden=true};
 $('claim').onclick=claimName;$('skip').onclick=leaveName;
 for(const b of document.querySelectorAll('[data-join]'))b.onclick=()=>{racing=false;askName()};
-addEventListener('online',()=>net.flush().catch(()=>{}));
+$('swap').onclick=()=>{racing=false;askName()};
+addEventListener('online',()=>net.flush());addEventListener('offline',drawSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(net.err||net.jobs().length))net.flush()});
+addEventListener('storage',e=>{if(e.key&&!e.key.startsWith('coastgp.'))return; // another tab saved something
+  net.load();drawSync();if(state!='menu'&&state!='over')return;
+  freshen();notes();if(!$('garage').hidden)drawGarage();if(!$('board').hidden&&picked('scope')=='here')drawBoard()});
 
 /* ---------- garage ---------- */
 function drawGarage(){
@@ -663,7 +818,8 @@ function drawGarage(){
   try{g.scale(d,d);g.fillStyle='#55545f';g.fillRect(0,h-34,w,34);g.fillStyle='#f2ede2';g.fillRect(0,h-34,w,3);rider(ME,w/2,h-14,h/200*bike.size,0,{parts})}finally{g=keep}
 }
 function buy(id){
-  const cost=COST[parts[id]];if(parts[id]>=MAXUP||bank<cost)return;
+  const seen=parts[id];freshen();if(parts[id]!=seen)return drawGarage(); // upgraded in another tab meanwhile
+  const cost=COST[parts[id]];if(parts[id]>=MAXUP||bank<cost)return drawGarage();
   bank-=cost;parts[id]++;bike=bikeFor(parts);store.set('bank',bank);store.set('parts',parts);
   snd.init();snd.beep(740);drawGarage();const b=$('buy-'+id);(b.disabled?$('garage').querySelector('[data-back]'):b).focus();
 }
@@ -674,7 +830,7 @@ for(const b of document.querySelectorAll('[data-open]'))b.onclick=()=>{from=b.cl
 const back=()=>{show(from);notes();$(from=='over'?'again':'start').focus({preventScroll:true})};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=back;
 $('fBoard').onchange=$('fScope').onchange=drawBoard;$('menu').onchange=()=>{readOpt();notes()};
-$('name').oninput=e=>{const v=e.target.value.trim();store.set('name',v||'You');if(fresh){fresh.name=v||'You';store.set('boards',boards)}};
+$('name').oninput=e=>{const v=e.target.value.trim();store.set('name',v||'You');if(fresh)editRun(opt.mode,fresh,{name:v||'You'})};
 
 $('start').onclick=$('again').onclick=go;$('toMenu').onclick=$('quit').onclick=menu;$('resume').onclick=resume;$('pauseBtn').onclick=pause;
 const muteUI=()=>{$('mute').textContent=snd.on?'Sound on':'Sound off';$('mute').setAttribute('aria-pressed',!snd.on)};
@@ -715,7 +871,7 @@ function frame(t){
     for(const q of dust){q.t-=dt*1.8;q.y-=dt*30}if(dust.length>50)dust=dust.filter(q=>q.t>0)}
   render();if(!$('hud').hidden)hud();snd.tick();
 }
-menu();requestAnimationFrame(frame);net.flush().catch(()=>{});
+menu();requestAnimationFrame(frame);net.recover();net.flush().then(()=>net.list()).catch(()=>{});drawSync();
 </script>
 </body>
 </html>
