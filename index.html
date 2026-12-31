@@ -93,22 +93,8 @@ fieldset:disabled{opacity:.4}
 .who{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:700}
 .who input{flex:1;height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font:600 18px "Saira Condensed","Arial Narrow",system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 #over td{padding:4px 8px}
-#who input{width:100%}
-#postScore,#refreshBoard{width:auto;font-size:17px;padding:0 15px;min-height:44px;height:auto;margin:0;border-radius:10px}
-#postScore{background:var(--sea);white-space:nowrap}
-#postScore:disabled,#board button:disabled{cursor:default;opacity:.65}
-#board .bank h2{font-size:clamp(30px,8.8vw,42px)}
-#btable th{text-align:left;font-size:15px;color:#6b4f33;padding:4px 6px}
-#btable th:last-child{text-align:right}
-#btable td{padding:6px;overflow-wrap:anywhere}
-#btable td:nth-child(3),#btable th:nth-child(3){text-align:center}
-#btable td:last-child{white-space:nowrap}
-#btable tr:first-child td:first-child{font-weight:800}
-#boardScope{margin-top:16px}
-#boardScope legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
-#fBoard span,#fMode span{text-align:center;line-height:1.1}
-#postNote{line-height:1.25}
-@media(max-width:440px){#who{flex-wrap:wrap;gap:8px}#who label{width:100%}#board .bank{flex-wrap:wrap}#btable{font-size:16px}#btable td,#btable th{padding:5px 3px}}
+#bt td{overflow-wrap:anywhere}#bt td:last-child{white-space:nowrap}
+#riderErr{color:#a81c15;font-weight:700}
 </style>
 </head>
 <body>
@@ -140,8 +126,6 @@ fieldset:disabled{opacity:.4}
   <fieldset id="fGears"><legend>Gears</legend><label><input type="radio" name="gears" id="gA" value="auto" checked><span>Automatic</span></label><label><input type="radio" name="gears" id="gM" value="manual"><span>Manual</span></label></fieldset>
   <fieldset id="fLevel"><legend>Rivals</legend><label><input type="radio" name="level" id="l0" value="0" checked><span>Club</span></label><label><input type="radio" name="level" id="l1" value="1"><span>National</span></label><label><input type="radio" name="level" id="l2" value="2"><span>World</span></label></fieldset>
   <p id="levelNote" class="note"></p>
-  <div class="who"><label for="riderName">Nickname</label><input id="riderName" placeholder="Guest" aria-describedby="riderHelp" maxlength="14" autocomplete="off" spellcheck="false"></div>
-  <p id="riderHelp" class="note" role="status">Enter a name to post results publicly. Leave blank to race as a guest.</p>
   <button id="start" class="go" type="button">Start race</button>
   <div class="two"><button class="alt" type="button" data-open="garage">Garage</button><button class="alt" type="button" data-open="board">Leaderboard</button></div>
   <dl class="keys">
@@ -158,8 +142,9 @@ fieldset:disabled{opacity:.4}
 </section>
 <section id="over" class="panel" role="dialog" aria-label="Race result" hidden>
   <h2 id="oh"></h2><p id="op"></p><p id="oprize" class="bank"><span></span><b data-bank></b></p>
-  <div id="who" class="who"><label for="name">Nickname</label><input id="name" placeholder="Rider name" maxlength="14" autocomplete="off" spellcheck="false" aria-describedby="postNote"><button type="button" class="go" id="postScore">Post score</button></div>
-  <p id="postNote" class="note" role="status"></p>
+  <label id="who" class="who">Leaderboard name<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+  <p id="onote" class="note" role="status" hidden></p>
+  <button id="join" class="alt" type="button" data-join hidden>Join the global leaderboard</button>
   <table><tbody id="ot"></tbody></table>
   <button id="again" class="go" type="button">Race again</button><div class="two"><button class="alt" type="button" data-open="garage">Garage</button><button class="alt" type="button" data-open="board">Leaderboard</button></div><button id="toMenu" class="alt" type="button">Change settings</button>
 </section>
@@ -170,16 +155,30 @@ fieldset:disabled{opacity:.4}
   <button class="go" type="button" data-back>Done</button>
 </section>
 <section id="board" class="panel" role="dialog" aria-label="Leaderboard" hidden>
-  <div class="bank"><h2>Leaderboard</h2><button type="button" id="refreshBoard" class="alt">Refresh</button></div>
-  <fieldset id="boardScope"><legend>Scores</legend><label><input type="radio" name="scope" id="online" checked><span>Global</span></label><label><input type="radio" name="scope"><span>This device</span></label></fieldset>
+  <h2>Leaderboard</h2>
+  <fieldset id="fScope" hidden><legend>Scores</legend><label><input type="radio" name="scope" value="all" checked><span>Global</span></label><label><input type="radio" name="scope" value="here"><span>This browser</span></label></fieldset>
   <fieldset id="fBoard"><legend>Mode</legend><label><input type="radio" name="bmode" value="gp" checked><span>Grand Prix</span></label><label><input type="radio" name="bmode" value="sprint"><span>Sprint</span></label><label><input type="radio" name="bmode" value="ko"><span>Knockout</span></label><label><input type="radio" name="bmode" value="trial"><span>Time trial</span></label></fieldset>
-  <table id="btable" hidden><thead><tr><th>#</th><th>Rider</th><th>Bike level</th><th>Result</th></tr></thead><tbody id="bt"></tbody></table>
-  <div class="two" id="bpages" hidden><button type="button" class="alt" id="prevPage">Previous</button><button type="button" class="alt" id="nextPage">Next</button></div>
-  <p id="bnote" role="status" class="note"></p>
+  <table><tbody id="bt"></tbody></table>
+  <p id="bnote" class="note" role="status"></p>
+  <button id="bjoin" class="alt" type="button" data-join hidden>Choose a username</button>
   <button class="go" type="button" data-back>Done</button>
+</section>
+<section id="rider" class="panel" role="dialog" aria-label="Choose a username" hidden>
+  <h2>Pick a username</h2>
+  <p>Your best time in each mode goes on the global leaderboard, where anyone can see it. No account needed.</p>
+  <label class="who">Username<input id="riderName" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="riderHelp riderErr"></label>
+  <p id="riderHelp" class="note">2 to 14 letters, numbers, spaces, dots, dashes or underscores. You can't change it later.</p>
+  <p id="riderErr" class="note" role="alert"></p>
+  <button id="claim" class="go" type="button">Save username</button>
+  <button id="skip" class="alt" type="button">Not now</button>
 </section>
 
 <script>
+/* ---------- online leaderboard settings ----------
+   Paste the apiKey and projectId from your Firebase web config. Both are public identifiers, not secrets;
+   the database rules are what protect the scores. While they are empty the game plays offline. */
+const FIREBASE={apiKey:'AIzaSyBJE1UrVOp27scAipketnoWIqpjqQvhC04',projectId:'coast-road-gp-bdd11'};
+
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id), cv=$('cv'); let g=cv.getContext('2d'); // g is swapped briefly to draw the garage bike
 
@@ -481,7 +480,7 @@ function hud(){
 let lapCache;const store_lap=()=>{if(lapCache===undefined||P.rec){lapCache=store.get('lap',null);P.rec=0}return lapCache};
 
 /* ---------- flow ---------- */
-const show=id=>{for(const p of ['menu','pause','over','garage','board'])$(p).hidden=p!=id;const live=!id;$('hud').hidden=!!id&&id!='pause';$('pads').className=live?'live':'';$('pauseBtn').hidden=!live;for(const b of document.querySelectorAll('.man'))b.hidden=opt.gears!='manual'};
+const show=id=>{for(const p of ['menu','pause','over','garage','board','rider'])$(p).hidden=p!=id;const live=!id;$('hud').hidden=!!id&&id!='pause';$('pads').className=live?'live':'';$('pauseBtn').hidden=!live;for(const b of document.querySelectorAll('.man'))b.hidden=opt.gears!='manual'};
 const picked=n=>document.querySelector(`[name=${n}]:checked`).value;
 function readOpt(){opt.gears=picked('gears');opt.level=+picked('level');opt.mode=picked('mode');store.set('opt',opt)}
 function notes(){
@@ -489,21 +488,8 @@ function notes(){
   $('levelNote').textContent=m.solo?`Your bike tops out at ${kmhTop(bike)} km/h.`:`Fastest rival ${Math.round(LEVEL[l][1]*300)} km/h, your bike ${kmhTop(bike)} km/h.`;
   for(const e of document.querySelectorAll('[data-bank]'))e.textContent=bank.toLocaleString('en')+' credits';
 }
-let raceName='';
-function start(){
-  resultRun=null;
-  raceName=cleanName($('riderName').value);
-  if(raceName && blockedName===raceName){
-    $('riderName').focus();return;
-  }
-  if(raceName&&!nameOK(raceName)){
-    $('riderHelp').textContent='Start with a letter or number. Use up to 14 letters, numbers, spaces, dots, dashes or underscores.';
-    $('riderName').focus();return;
-  }
-  $('riderHelp').textContent='Enter a name to post results publicly. Leave blank to race as a guest.';
-  nameCheck++;clearTimeout(checkTimer);store.set('publicRider',raceName);
-  readOpt();snd.init();fresh=null;state='grid';reset();keys={};count=0;lit=-1;show();document.activeElement?.blur()}
-function menu(){resultRun=null;state='menu';reset();P.d=30*SL;P.v=7000;P.gear=3;riders.forEach((r,i)=>{r.d=P.d+2200+i*2600;r.v=8000});notes();show('menu')}
+function start(){readOpt();snd.init();fresh=null;state='grid';reset();keys={};count=0;lit=-1;show();document.activeElement?.blur()}
+function menu(){state='menu';reset();P.d=30*SL;P.v=7000;P.gear=3;riders.forEach((r,i)=>{r.d=P.d+2200+i*2600;r.v=8000});notes();show('menu')}
 let held='race';
 function pause(){if(state!='race'&&state!='grid')return;held=state;state='paused';keys={};show('pause');$('resume').focus()}
 function resume(){state=held;last=0;snd.init();show();document.activeElement?.blur()}
@@ -511,18 +497,18 @@ function results(){
   const m=MODES[opt.mode],LAPS=m.laps,n=place();
   if(!P.out)for(let i=0;i<60*240&&riders.some(r=>!r.fin);i++){raceT+=DT;P.d+=9000*DT;for(const r of riders){stepRider(r,DT);if(!r.fin&&r.d>=LEN*LAPS)r.fin=raceT}} // let the rest come home
   state='over';
-  const rank=record({name:raceName||'You',t:P.fin,laps:P.out||LAPS,level:m.solo?null:opt.level,bike:bikeLevel()});
+  const rank=record({name:net.me?.name||store.get('name','You'),t:P.fin,laps:P.out||LAPS,level:m.solo?null:opt.level,bike:bikeLevel()});
   const prize=m.solo?300+(rank==1?200:0):Math.round(PRIZE[n-1]*m.pay*PAYLEVEL[opt.level]*(P.out||LAPS)/LAPS/10)*10;
   bank+=prize;store.set('bank',bank);
   $('oh').textContent=m.solo?fmt(P.fin):P.out?'Knocked out':n==1?'You won':'You finished '+ord(n);
   const best=store.get('lap',P.last);
-  $('op').textContent=(m.solo?'':P.out?`Out on lap ${P.out}, ${ord(n)} of 8. `:`Race time ${fmt(P.fin)}. `)+(best?`Best lap ever ${fmt(best)}. `:'')+(rank?`${ord(rank)} on this device in ${m.name}.`:'');
+  $('op').textContent=(m.solo?'':P.out?`Out on lap ${P.out}, ${ord(n)} of 8. `:`Race time ${fmt(P.fin)}. `)+(best?`Best lap ever ${fmt(best)}. `:'')+(rank?`${ord(rank)} ${net.on?`of your runs in ${m.name}`:`on the ${m.name} leaderboard`}.`:'');
   $('oprize').firstElementChild.textContent=`You earned ${prize.toLocaleString('en')} credits`;
-  setupPosting({mode:opt.mode,cs:Math.round(P.fin*100),laps:P.out||LAPS,bike:bikeLevel()});
+  $('who').hidden=!rank||!!net.me;$('name').value=store.get('name','');
   const me={...P,name:'You'}, home=[...riders,...(P.out?[]:[me])].sort((a,b)=>P.out?b.d-a.d:a.fin-b.fin), all=[...home,...out.map(r=>r===P?me:r)];
   $('ot').innerHTML=m.solo?'':all.map((r,i)=>`<tr${r===me?' class="me"':''}><td>${i+1}</td><td>${r.name}</td><td>${r.out?'Out on lap '+r.out:P.out?'Through':i?'+'+(r.fin-all[0].fin).toFixed(2):fmt(r.fin)}</td></tr>`).join('');
-  if(raceName)$('postScore').click();
-  notes();show('over');$('over').scrollTop=0;$('name').blur();$('again').focus({preventScroll:true});
+  notes();show('over');$('again').focus();
+  postRun(opt.mode,{t:P.fin,laps:P.out||LAPS,level:m.solo?null:opt.level,bike:bikeLevel()});
 }
 
 /* ---------- leaderboard: ten best runs per mode, kept in this browser ---------- */
@@ -530,124 +516,141 @@ function record(run){
   const list=[...(boards[opt.mode]||[]),run].sort((a,b)=>b.laps-a.laps||a.t-b.t).slice(0,10), i=list.indexOf(run);
   boards[opt.mode]=list;store.set('boards',boards);fresh=i<0?null:run;return i+1;
 }
-/* Public board. Entering a nickname opts the rider into public scoring. */
-const scoreAPI=location.hostname==='ssmq19.github.io'||location.protocol==='file:'?'https://coast-road-gp-scores-ssmq19.gracioussaffron11.chatgpt.site/api/scores':'/api/scores';
-let boardPage=0, boardRequest=0, resultRun=null;
-function riderToken(){
-  let token=store.get('riderKey','');
-  if(!/^[a-f0-9]{64}$/.test(token)){
-    token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-    store.set('riderKey',token);
-    if(store.get('riderKey','')!==token)throw Error('Allow browser storage to post a result.');
-  }
-  return token;
+function boardRows(rows){ // rows: [rank, name, bike level, result, mine]
+  $('bt').replaceChildren(...rows.map(([n,name,b,res,mine])=>{const tr=document.createElement('tr');if(mine)tr.className='me';
+    for(const v of [n,name,'Bike level '+b,res]){const td=document.createElement('td');td.textContent=v;tr.append(td)}return tr}));
 }
-async function requestScores(url,options={}){
-  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
-  let response,data;
-  try{
-    response=await fetch(url,{...options,signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-    data=await response.json();
-  }catch{throw Error('Couldn’t reach the online board. Try again.')}
-  finally{clearTimeout(timer)}
-  if(!response.ok)throw Error(data.error||'Couldn’t load scores. Try again.');
-  return data;
-}
-function setupPosting(run){
-  resultRun=run;
-  $('who').hidden=false;
-  const lastName=raceName;
-  $('name').value=lastName;
-  $('postScore').disabled=$('name').disabled=false;
-  $('postScore').textContent='Post score';
-  $('postNote').textContent='Optional. Anyone can see your nickname, bike level and result if you post.';
-}
-const cleanName=value=>value.normalize('NFKC').trim().replace(/ +/g,' ');
-const nameOK=value=>/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,13}$/u.test(value);
-let blockedName='',nameCheck=0,checkTimer;
-$('riderName').value=store.get('publicRider','');
-$('riderName').oninput=()=>{
-  const name=cleanName($('riderName').value),id=++nameCheck;
-  clearTimeout(checkTimer);blockedName='';
-  $('riderHelp').textContent='Enter a name to post results publicly. Leave blank to race as a guest.';
-  if(!nameOK(name))return;
-  checkTimer=setTimeout(async()=>{
-    try{
-      const data=await requestScores(scoreAPI,{method:'POST',body:JSON.stringify({check:true,name,token:riderToken()})});
-      if(id!==nameCheck||state!=='menu')return;
-      if(data.available===false)blockedName=name;
-      $('riderHelp').textContent=blockedName?'Nickname taken. Pick another or clear it to race as a guest.':'Nickname available. Your best results will be public.';
-    }catch{if(id===nameCheck)$('riderHelp').textContent='Couldn’t check this name. You can race and try posting your result at the finish.'}
-  },650);
-};
-$('postScore').onclick=async()=>{
-  const run=resultRun,name=cleanName($('name').value);
-  if(!nameOK(name)){
-    $('postNote').textContent='Enter a nickname (1–14 characters). Start with a letter or number. Spaces, dots, dashes and underscores are OK.';
-    $('name').focus();return;
-  }
-  $('postScore').disabled=$('name').disabled=true;
-  $('postNote').textContent='Updating the global leaderboard…';
-  $('postScore').textContent='Posting…';
-  try{
-    const {best,updated}=await requestScores(scoreAPI,{method:'POST',body:JSON.stringify({...run,name,token:riderToken()})});
-    if(resultRun!==run)return;
-    if(state==='over'){
-      $('riderName').value=name;store.set('publicRider',name);
-    }
-    $('postNote').textContent=updated?'Posted as '+best.name+'. Open Leaderboard to see the standings.':'Your best result is already online as '+best.name+'.';
-    $('postScore').textContent=updated?'Posted':'Best kept';
-    $('online').checked=true;
-    if(!$('board').hidden)drawBoard();
-  }catch(err){
-    if(resultRun!==run)return;
-    $('postNote').textContent=err.message;
-    $('postScore').textContent='Try again';
-    $('postScore').disabled=$('name').disabled=false;
-  }
-};
-const csTime=cs=>Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0');
-function renderRows(list,mode,offset){
-  $('btable').hidden=!list.length;
-  $('bt').replaceChildren(...list.map((r,i)=>{
-    const tr=document.createElement('tr');if(r===fresh)tr.className='me';
-    const result=r.laps<MODES[mode].laps?'Out on lap '+r.laps:csTime(r.cs??Math.round(r.t*100));
-    for(const v of [offset+i+1,r.name,r.bike,result]){
-      const td=document.createElement('td');td.textContent=v;tr.append(td);
-    }
-    return tr;
-  }));
-}
-async function drawBoard(page=0){
-  const mode=picked('bmode'),online=$('online').checked, request=++boardRequest;
-  boardPage=typeof page==='number'?page:0;
-  $('bpages').hidden=true;
-  $('refreshBoard').hidden=!online;
-  $('refreshBoard').disabled=false;
-  if(!online){
+let boardAsk=0;
+async function drawBoard(){
+  const mode=picked('bmode'),LAPS=MODES[mode].laps,name=MODES[mode].name,ask=++boardAsk;
+  $('fScope').hidden=!net.on;$('bjoin').hidden=true;
+  if(!net.on||picked('scope')=='here'){
     const list=boards[mode]||[];
-    renderRows(list,mode,0);
-    $('bnote').textContent=list.length?'Your ten best runs on this browser.':'No runs on this device for '+MODES[mode].name+' yet.';
-    return;
-  }
-  renderRows([],mode,0);
-  $('bnote').textContent='Loading race times…';
-  $('refreshBoard').disabled=true;
+    boardRows(list.map((r,i)=>[i+1,r.name,r.bike,r.laps<LAPS?'Out on lap '+r.laps:fmt(r.t),r===fresh]));
+    $('bnote').textContent=list.length?'Your ten best runs, saved in this browser.':`No ${name} runs yet. Finish one to set the first time.`;return}
+  boardRows([]);$('bnote').textContent='Loading times…';
   try{
-    const {rows,more}=await requestScores(scoreAPI+'?mode='+mode+'&page='+boardPage);
-    if(request!==boardRequest)return;
-    renderRows(rows,mode,boardPage*10);
-    $('bnote').textContent=rows.length?'Best result per nickname in '+MODES[mode].name+'. Nicknames are chosen by players.':'No '+MODES[mode].name+' scores yet. Add your nickname before racing to post the first result.';
-    $('bpages').hidden=!more&&!boardPage;
-    $('prevPage').disabled=!boardPage;$('nextPage').disabled=!more;
-  }catch(err){
-    if(request===boardRequest)$('bnote').textContent=err.message+' You can still view This device.';
-  }finally{if(request===boardRequest)$('refreshBoard').disabled=false}
+    await net.flush().catch(()=>{});
+    const {rows,mine}=await net.top(mode);
+    if(ask!=boardAsk)return;
+    const line=r=>[r.rank,r.name,r.bike,fmt(r.cs/100),r.uid==net.uid];
+    boardRows([...rows,...(mine?[mine]:[])].map(line));
+    $('bnote').textContent=(rows.length?`Each rider's best ${name} time, fastest first.`:`No ${name} times yet. Set the first one.`)+(mode=='ko'?' Only riders who last all four laps are ranked.':'')+(net.pending[mode]&&net.me?" Your latest best hasn't been sent yet.":'');
+  }catch(e){if(ask!=boardAsk)return;$('bnote').textContent=e.message+' Your own runs are under This browser.'}
+  $('bjoin').hidden=!!net.me;
 }
-$('boardScope').onchange=()=>drawBoard();
-$('refreshBoard').onclick=()=>drawBoard(boardPage);
-$('prevPage').onclick=()=>drawBoard(Math.max(0,boardPage-1));
-$('nextPage').onclick=()=>drawBoard(boardPage+1);
+
+/* ---------- online: Firebase over plain HTTPS ----------
+   names/{key}            who owns a username; key is the name in lower case without spaces
+   players/{uid}          the username each browser's anonymous sign-in has claimed
+   boards/{mode}/scores/{uid}   that player's best time, in hundredths of a second */
+const nameKey=n=>n.toLowerCase().replaceAll(' ','');
+const tidy=n=>n.trim().replace(/\s+/g,' ');
+const nameOK=n=>/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,13}$/.test(n)&&nameKey(n).length>1;
+// Slurs and strong profanity, with common number swaps and stretched letters. firestore.rules holds the same two patterns:
+// the first is refused anywhere in a name, the second only as a separate word. Change both files together.
+const RUDE_ANY=/^(?:.*(n+(i+|1+|l)[g69]{2,}[aeu340]|n+(i+|1+|l)[g69]+l+[e3]+[t7]+|f+[a4]+[g69]+[o0][t7]+|f+[uv]+c+k+|c+[uv]+n+[t7]+|c+[o0]+c+k+[s5z]+[uv]+c+k+|d+(i+|1+|l)c+k+h+[e3]+[a4]+d+|[s5z]+[uv]+c+k+m+y+|[a4]+[s5z]{2,}h+[o0]+l+[e3]+|[a4]+r+[s5z]+[e3]+h+[o0]+l+[e3]+|h+((i+|1+|l)|1|l+)[t7]l+[e3]r+|[s5z]+(i+|1+|l)[e3]+[g69]+h+[e3]+(i+|1+|l)l+|r+[e3]+[t7]+[a4]+r+d+|[s5z]+h+[e3]+m+[a4]+l+[e3]+|w+[e3]+[t7]+[b8]+[a4]+c+k+|r+[a4]+[g69]+h+[e3]+[a4]+d+|[t7]+[o0]+w+[e3]+l+h+[e3]+[a4]+d+|j+(i+|1+|l)[g69]+[a4]+[b8]+[o0]{2,}|p+[o0]+r+c+h+m+[o0]+n+k+[e3]+y+|w+h+[o0]+r+[e3]+|p+[e3]+d+[o0]+p+h+(i+|1+|l)l+|p+[a4]+[e3]+d+[o0]+p+h+(i+|1+|l)l+|d+(i+|1+|l)l+d+[o0]+|[b8]+l+[o0]+w+j+[o0]+[b8]+|h+[a4]+n+d+j+[o0]+[b8]+|c+[uv]+m+[s5z]+h+[o0]+[t7]+|[b8]+[a4]+[s5z]+[t7]+[a4]+r+d+|k+(i+|1+|l)l{2,}y+[o0]+[uv]+r+[s5z]+[e3]+l+f+).*)$/, RUDE_WORD=/^(?:(.*[ _.-])?[0-9]*(n+(i+|1+|l)[g69]+|n+(i+|1+|l)[g69]+[a4]+|n+(i+|1+|l)[g69]+[a4]+[s5z]+|n+(i+|1+|l)[g69]+[s5z]+|n+(i+|1+|l)[g69]+[e3]+r+[s5z]+|f+[a4]+[g69]+|f+[a4]+[g69]+[s5z]+|f+[uv]+k+|f+[uv]+k+[e3]+r+|f+[uv]+k+(i+|1+|l)n+[g69]+|f+[uv]+k+[s5z]+|([b8]+[uv]+l{2,}|d+(i+|1+|l)p+|h+[o0]+r+[s5z]+[e3]+|[b8]+[a4]+[t7]+|d+[o0]+[g69]+|[e3]+[a4]+[t7]+)?[s5z]+h+(i+|1+|l)[t7]+([s5z]+|[t7]+y+|[t7]+[e3]+r+|h+[e3]+[a4]+d+|f+[a4]+c+[e3]+|[b8]+[a4]+[g69]+|h+[o0]+l+[e3]+)?|[b8]+(i+|1+|l)[t7]+c+h+([e3]+[s5z]+|y+|[a4]+[s5z]{2,})?|p+[uv]+[s5z]{2,}(y+|(i+|1+|l)|(i+|1+|l)[e3]+[s5z]+)|[s5z]+l+[uv]+[t7]+([s5z]+|[t7]+y+)?|(n+[e3]+[o0]+)?n+[a4]+z+(i+|1+|l)[s5z]*|k{3,}|k+(i+|1+|l)k+[e3]+[s5z]*|[s5z]+p+(i+|1+|l)c+[s5z]*|c+h+(i+|1+|l)n+k+[s5z]*|[g69]+[o0]{2,}k+[s5z]*|p+[a4]+k+(i+|1+|l)[s5z]*|[b8]+[e3]+[a4]+n+[e3]+r+[s5z]*|[t7]+r+[a4]+n{2,}(y+|(i+|1+|l)[e3]+[s5z]+)|k+[a4]+f{2,}(i+|1+|l)r+[s5z]*|r+[a4][p][e3][s5z]*|r+[a4][p](i+|1+|l)[s5z]+[t7]+[s5z]*|p+h+[uv]+c+k+([e3]+r+|(i+|1+|l)n+[g69]+)?|k+[uv]+n+[t7]+[s5z]*|p+[e3]+d+[o0]+[s5z]*|p+[o0]+r+n+([o0]+|h+[uv]+[b8]+|[s5z]+[t7]+[a4]+r+)?|p+[e3]+n+(i+|1+|l)[s5z]+|v+[a4]+[g69]+(i+|1+|l)n+[a4]+|[t7]+w+[a4]+[t7]+[s5z]*|w+[a4]+n+k+([e3]+r+|[e3]+r+[s5z]+)?|[t7]+(i+|1+|l)[t7]+[s5z]+|[t7]+(i+|1+|l)[t7]{2,}(i+|1+|l)[e3]+[s5z]+|c+[uv]+m+|j+(i+|1+|l)z{2,}|k+y+[s5z]+)[0-9]*([ _.-].*)?)$/;
+const offensive=n=>{const name=n.toLowerCase(),joined=name.replace(/[ _.-]/g,'').replaceAll('scunthorpe','');return RUDE_ANY.test(joined)||RUDE_WORD.test(name)||RUDE_WORD.test(joined)};
+const oops=(message,code)=>Object.assign(Error(message),{code});
+const net={
+  on:!!(FIREBASE.apiKey&&FIREBASE.projectId),
+  ...{me:null,auth:null,best:{},pending:{}},...store.get('net',{}), // me: claimed name, best: times the server has, pending: times still to send
+  get uid(){return this.auth?.uid},
+  save(){store.set('net',{me:this.me,auth:this.auth,best:this.best,pending:this.pending})},
+  root:`projects/${FIREBASE.projectId}/databases/(default)/documents`,
+  async call(url,opt={}){
+    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),10000);let r,data;
+    try{r=await fetch(url+(url.includes('?')?'&':'?')+'key='+FIREBASE.apiKey,{...opt,signal:stop.signal});data=await r.json()}
+    catch{throw oops("Couldn't reach the global leaderboard.",0)}finally{clearTimeout(timer)}
+    if(!r.ok){const e=(Array.isArray(data)?data[0]:data)?.error;throw oops(r.status==429?'The global leaderboard is at its daily limit. Try again tomorrow.':r.status>=500?"The global leaderboard isn't available right now.":"The global leaderboard didn't accept that.",r.status+':'+(e?.message||''))}
+    return data},
+  async token(){
+    const a=this.auth;if(a&&a.until>Date.now()+60000)return a.id;
+    return this.signing??=(async()=>{try{
+      const json=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      let d;
+      if(a)try{d=await this.call('https://securetoken.googleapis.com/v1/token',json({grant_type:'refresh_token',refresh_token:a.refresh}));d={uid:d.user_id,id:d.id_token,refresh:d.refresh_token,life:d.expires_in}}
+        catch(e){if(!/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.code))throw e;this.auth=this.me=null;this.best={};this.save();throw oops('Your sign-in here has ended. Pick a new username to keep posting times.',401)}
+      else{d=await this.call('https://identitytoolkit.googleapis.com/v1/accounts:signUp',json({returnSecureToken:true}));d={uid:d.localId,id:d.idToken,refresh:d.refreshToken,life:d.expiresIn}}
+      this.auth={uid:d.uid,id:d.id,refresh:d.refresh,until:Date.now()+d.life*1000};this.save();return d.id}finally{this.signing=null}})()},
+  async db(path,body,signed){
+    const headers={};if(body)headers['Content-Type']='application/json';if(signed)headers.Authorization='Bearer '+await this.token();
+    return this.call('https://firestore.googleapis.com/v1/'+this.root+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body)})},
+  async read(path,signed){try{return this.plain(await this.db(path,null,signed))}catch(e){if(String(e.code).startsWith('404'))return null;throw e}},
+  plain(doc){const o={};for(const [k,v] of Object.entries(doc.fields||{}))o[k]=v.integerValue!==undefined?+v.integerValue:Object.values(v)[0];return o},
+  put(path,data,fresh){const fields={};for(const [k,v] of Object.entries(data))fields[k]=typeof v=='number'?{integerValue:String(v)}:{stringValue:v};
+    return{update:{name:this.root+path,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],...(fresh?{currentDocument:{exists:false}}:{})}},
+  async claim(name){
+    await this.token();const key=nameKey(name),uid=this.uid;
+    const got=async()=>{ // what the server says, so a lost reply can't strand a name
+      const p=await this.read('/players/'+uid,true);if(p){this.me={name:p.name};return true}
+      if(await this.read('/names/'+key))throw oops('That username is taken. Try another.',409);return false};
+    if(!await got())try{await this.db(':commit',{writes:[this.put('/names/'+key,{uid,name},true),this.put('/players/'+uid,{name,key},true)]},true);this.me={name}}
+      catch(e){if(!await got())throw String(e.code).startsWith('403')?oops('Please choose another username.',409):e}
+    for(const m in MODES)for(const r of boards[m]||[])if(r.laps==MODES[m].laps)this.queue(m,r); // bring along times already set in this browser
+    this.save()},
+  queue(mode,r){const cs=Math.round(r.t*100),old=Math.min(this.best[mode]??1/0,this.pending[mode]?.cs??1/0);
+    if(cs<old){this.pending[mode]={cs,bike:r.bike,level:r.level??-1};this.save()}return cs<old},
+  flush(){return this.sending??=(async()=>{await null;try{ // the pause lets "sending" be set before it is cleared
+    if(!this.on||!this.me)return;
+    for(const mode of Object.keys(this.pending)){const p=this.pending[mode];await this.token();
+      const path=`/boards/${mode}/scores/${this.uid}`;let cs=p.cs;
+      try{await this.db(':commit',{writes:[this.put(path,{name:this.me.name,...p})]},true)}
+      catch(e){if(!String(e.code).startsWith('403'))throw e;const had=await this.read(path);if(!had||had.cs>p.cs)throw e;cs=had.cs} // refused because the server already has a better one
+      this.best[mode]=cs;if(this.pending[mode]===p)delete this.pending[mode];this.save()}
+  }finally{this.sending=null}})()},
+  async rank(mode,cs){
+    const d=await this.db(`/boards/${mode}:runAggregationQuery`,{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'scores'}],where:{fieldFilter:{field:{fieldPath:'cs'},op:'LESS_THAN',value:{integerValue:String(cs)}}}},aggregations:[{alias:'n',count:{}}]}});
+    return 1+Number(d[0].result.aggregateFields.n.integerValue)},
+  async top(mode){
+    const d=await this.db(`/boards/${mode}:runQuery`,{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'cs'},direction:'ASCENDING'}],limit:50}});
+    const rows=d.filter(r=>r.document).map(r=>({...this.plain(r.document),uid:r.document.name.split('/').pop()}));
+    rows.forEach((r,i)=>r.rank=i&&rows[i-1].cs==r.cs?rows[i-1].rank:i+1); // equal times share a place
+    let mine=null;const cs=this.best[mode];
+    if(this.me&&cs&&!rows.some(r=>r.uid==this.uid)&&rows.length==50){const own=await this.read(`/boards/${mode}/scores/${this.uid}`);if(own)mine={...own,uid:this.uid,rank:await this.rank(mode,own.cs)}}
+    return{rows,mine}}
+};
+let posting=0;
+async function postRun(mode,run){
+  const say=t=>{$('onote').textContent=t;$('onote').hidden=!t},id=++posting,name=MODES[mode].name;
+  $('join').hidden=!net.on||!!net.me;
+  if(!net.on)return say('');
+  if(run.laps<MODES[mode].laps)return say('Last all four laps to get a global time.');
+  const better=net.queue(mode,run);
+  if(!net.me)return say('Pick a username to put this time on the global leaderboard.');
+  if(!better&&!net.pending[mode])return say(`Your global best in ${name} is still ${fmt(net.best[mode]/100)}.`);
+  say('Sending your time…');
+  try{
+    await net.flush();if(net.pending[mode])await net.flush();
+    const n=await net.rank(mode,net.best[mode]).catch(()=>0);
+    if(id==posting)say(`${better?'New global best':'Global best'} in ${name}: ${fmt(net.best[mode]/100)}${n?`, ${place_(n)} worldwide`:''}.`);
+  }catch(e){if(id==posting){say(e.message+(net.me?" Your time is saved and will be sent later.":''));$('join').hidden=!!net.me}}
+}
+const place_=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+
+/* choosing a username: asked before the first race, or from the leaderboard and results */
+let askFrom='menu',later=false;
+const askName=()=>{askFrom=['menu','over','board'].find(p=>!$(p).hidden)||'menu';$('riderErr').textContent='';if(!$('riderName').value)$('riderName').value=store.get('name','').replace(/^You$/,'');show('rider');$('riderName').focus({preventScroll:true})};
+let racing=false;
+const go=()=>{if(net.on&&!net.me&&!later){racing=true;askName()}else start()};
+const leaveName=()=>{if($('claim').disabled)return;later=true;if(racing){racing=false;start()}else backFromName()};
+function backFromName(){show(askFrom);notes();if(askFrom=='board')drawBoard();$(askFrom).querySelector('.go').focus({preventScroll:true})}
+async function claimName(){
+  const name=tidy($('riderName').value);if($('claim').disabled)return;snd.init();
+  if(!nameOK(name)){$('riderErr').textContent='Use 2 to 14 letters, numbers, spaces, dots, dashes or underscores, starting with a letter or number.';$('riderName').focus();return}
+  if(offensive(name)){$('riderErr').textContent='Please choose another username.';$('riderName').focus();return}
+  $('riderErr').textContent='';$('claim').disabled=$('skip').disabled=true;$('claim').textContent='Checking…';
+  try{
+    await net.claim(name);store.set('name',net.me.name);
+    if(racing){racing=false;net.flush().catch(()=>{});start()}
+    else{if(askFrom=='over'){if(fresh){fresh.name=net.me.name;store.set('boards',boards)}$('who').hidden=true;postRunAgain()}backFromName()}
+  }catch(e){$('riderErr').textContent=e.message+(e.code===409?'':' You can race now and choose a name later.');$('riderName').focus()}
+  finally{$('claim').disabled=$('skip').disabled=false;$('claim').textContent='Save username'}
+}
+const postRunAgain=()=>{const r=fresh||(boards[opt.mode]||[]).find(r=>r.laps==MODES[opt.mode].laps);if(r)postRun(opt.mode,r);else $('join').hidden=true};
+$('claim').onclick=claimName;$('skip').onclick=leaveName;
+for(const b of document.querySelectorAll('[data-join]'))b.onclick=()=>{racing=false;askName()};
+addEventListener('online',()=>net.flush().catch(()=>{}));
 
 /* ---------- garage ---------- */
 function drawGarage(){
@@ -670,17 +673,18 @@ for(const b of document.querySelectorAll('[data-open]'))b.onclick=()=>{from=b.cl
   show(id);id=='garage'?drawGarage():drawBoard();$(id).scrollTop=0;$(id).querySelector('[data-back]').focus({preventScroll:true})};
 const back=()=>{show(from);notes();$(from=='over'?'again':'start').focus({preventScroll:true})};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=back;
-$('fBoard').onchange=drawBoard;$('menu').onchange=()=>{readOpt();notes()};
+$('fBoard').onchange=$('fScope').onchange=drawBoard;$('menu').onchange=()=>{readOpt();notes()};
 $('name').oninput=e=>{const v=e.target.value.trim();store.set('name',v||'You');if(fresh){fresh.name=v||'You';store.set('boards',boards)}};
 
-$('start').onclick=$('again').onclick=start;$('toMenu').onclick=$('quit').onclick=menu;$('resume').onclick=resume;$('pauseBtn').onclick=pause;
+$('start').onclick=$('again').onclick=go;$('toMenu').onclick=$('quit').onclick=menu;$('resume').onclick=resume;$('pauseBtn').onclick=pause;
 const muteUI=()=>{$('mute').textContent=snd.on?'Sound on':'Sound off';$('mute').setAttribute('aria-pressed',!snd.on)};
 const mute=()=>{snd.on=!snd.on;store.set('sound',snd.on);if(snd.ac)snd.out.gain.value=snd.on?.5:0;muteUI()};
 $('mute').onclick=e=>{mute();e.currentTarget.blur()};muteUI();
 const MAP={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 const shift=d=>{if(opt.gears=='manual'&&state=='race'&&!P.crash){const n=clamp(P.gear+d,0,5);if(d>0||P.v/VMAX/bike.speed<TOP[n]){if(n!=P.gear)P.shift=.12;P.gear=n}}};
 addEventListener('keydown',e=>{
-  if(e.target.id==='riderName'){if(e.code==='Enter')e.target.blur();return}
+  if(e.target.id=='riderName'&&e.code!='Escape'){if(e.code=='Enter'){e.preventDefault();claimName()}return}
+  if(e.code=='Escape'&&!$('rider').hidden){if(!$('claim').disabled){racing=false;backFromName()}return}
   if(e.target.id=='name'){if(e.code=='Enter')e.target.blur();return}
   if(e.code=='Escape'&&(!$('garage').hidden||!$('board').hidden)){back();return}
   const live=state=='race'||state=='grid';
@@ -688,7 +692,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code=='KeyE')shift(1);if(e.code=='KeyQ')shift(-1);if(e.code=='KeyM')mute();
   if(e.code=='KeyP'||e.code=='Escape')live?pause():state=='paused'&&resume();
-  if(e.code=='Enter'&&!$('menu').hidden&&e.target.tagName!='BUTTON')start();
+  if(e.code=='Enter'&&!$('menu').hidden&&e.target.tagName!='BUTTON'){e.preventDefault();go()}
 });
 addEventListener('keyup',e=>{if(MAP[e.code])keys[MAP[e.code]]=0});
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
@@ -711,7 +715,7 @@ function frame(t){
     for(const q of dust){q.t-=dt*1.8;q.y-=dt*30}if(dust.length>50)dust=dust.filter(q=>q.t>0)}
   render();if(!$('hud').hidden)hud();snd.tick();
 }
-menu();if(location.hash==='#leaderboard')document.querySelector('#menu [data-open="board"]').click();requestAnimationFrame(frame);
+menu();requestAnimationFrame(frame);net.flush().catch(()=>{});
 </script>
 </body>
 </html>
