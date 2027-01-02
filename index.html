@@ -86,7 +86,7 @@ tr.me td{background:var(--red);color:#fff;font-weight:700}
 .note{margin-top:8px!important;font-size:16px!important}
 fieldset:disabled{opacity:.4}
 #fMode span,#fBoard span{font-size:16px}
-.two{display:flex;gap:10px}.two .alt{flex:1}.two .go{flex:1.6;width:auto}
+.two{display:flex;gap:10px}.two .alt{flex:1}.two .go{flex:1.6;width:auto}.wrap{flex-wrap:wrap;gap:0 10px}.wrap .alt{flex:1 1 auto;width:auto;padding:0 14px}
 .pair{display:grid;grid-template-columns:5fr 7fr;gap:12px}.pair fieldset{margin-top:12px}.pair span{font-size:16px}#menu>fieldset{margin-top:12px}#menu .bank{margin-top:8px}#menu .go{margin-top:14px}#menu .picks{margin-top:12px}
 .bank{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bank b{background:var(--ink);color:#fff;border-radius:10px;padding:8px 14px;font-size:18px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -125,7 +125,7 @@ fieldset:disabled{opacity:.4}
   #padL [data-k=look]{position:absolute;width:var(--pw);left:calc(100vw - 32px - var(--pw));bottom:calc(76px*var(--ps,1) + 10px)}
   .swap #padL [data-k=look]{left:calc(40px + var(--pw)*2 - 100vw)}
   .manual #padL [data-k=look]{bottom:calc(132px*var(--ps,1) + 20px)}}
-@media(max-width:1150px) and (min-width:761px),(max-height:599px){body:has(#over:not([hidden])) #mute{display:none}} /* sound is also under Controls */
+@media(max-width:1150px) and (min-width:761px),(max-height:599px){body:has(#over:not([hidden])) #mute{display:none}} /* sound is also under Audio Settings */
 /* button prompts */
 kbd.pb{background:var(--ink);color:#fff;border-bottom-color:#2b4452;border-radius:14px}
 #hint{position:absolute;left:16px;bottom:16px;max-width:calc(100% - 290px);display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--ink);border-radius:10px;padding:8px 14px;font-size:16px;align-items:center}
@@ -138,6 +138,9 @@ kbd.pb{background:var(--ink);color:#fff;border-bottom-color:#2b4452;border-radiu
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;margin-top:16px;font-weight:700;font-size:18px}
 .row input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--red)}
 .row output{font-variant-numeric:tabular-nums}
+.vol{display:grid;grid-template-columns:132px 1fr 46px;align-items:center;gap:0 12px;font-weight:700;font-size:17px}.vol input{width:100%;min-width:0;height:44px;margin:0;accent-color:var(--red)}.vol output{text-align:right;font-variant-numeric:tabular-nums}
+.vol:first-child{font-size:19px;border-bottom:1px solid rgba(16,35,45,.18);padding-bottom:6px;margin-bottom:6px}#audio .note:empty{display:none}#vols{margin-top:10px}
+@media(max-width:400px){.vol{grid-template-columns:1fr 46px}.vol span{grid-column:1/-1;margin-bottom:-8px}}
 #padStat{display:flex;gap:10px;align-items:flex-start;margin-top:12px}#padStat i{flex:none;width:12px;height:12px;margin-top:7px;border-radius:50%;background:#6b4f33}#padStat.on i{background:#1b7f4b}
 #meters{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin-top:12px;font-size:16px}
 #meters b{display:block;height:10px;border-radius:5px;background:#d8b58c;position:relative;overflow:hidden}#meters i{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0)}
@@ -239,13 +242,13 @@ kbd.pb{background:var(--ink);color:#fff;border-bottom-color:#2b4452;border-radiu
   <p id="as" class="note" hidden>Racing as <b></b><button id="swap" class="link" type="button">Not you?</button></p>
   <button id="start" class="go" type="button">Start race</button>
   <p class="sync" data-sync role="status" hidden><i></i><span></span><button type="button" data-retry>Retry Sync</button></p>
-  <div class="two"><button class="alt" type="button" data-open="board">Leaderboard</button><button class="alt" type="button" data-open="controls">Controls</button></div>
+  <div class="two wrap"><button class="alt" type="button" data-open="board">Leaderboard</button><button class="alt" type="button" data-open="controls">Controls</button><button class="alt" type="button" data-open="audio">Audio</button></div>
   <dl class="keys" id="keys"></dl>
   <p class="tips">Lean with your left thumb, gas and brake with your right. Hold Stunt with Gas for a wheelie, or with Brake for a stoppie.</p>
 </main>
 <section id="pause" class="panel" role="dialog" aria-label="Paused" hidden>
   <h2>Paused</h2><p id="lost" role="alert" hidden><b>Controller disconnected.</b> Reconnect it, or carry on with the keys or touchscreen.</p><p>Brake before the corner, then lean through it. Sit behind a rival to pick up speed.</p>
-  <button id="resume" class="go" type="button">Resume</button><button class="alt" type="button" data-open="controls">Controls</button><button id="quit" class="alt" type="button">Quit to menu</button>
+  <button id="resume" class="go" type="button">Resume</button><div class="two"><button class="alt" type="button" data-open="controls">Controls</button><button class="alt" type="button" data-open="audio">Audio Settings</button></div><button id="quit" class="alt" type="button">Quit to menu</button>
 </section>
 <section id="over" class="panel" role="dialog" aria-label="Race result" hidden>
   <header id="oTop"><div id="opos"></div><div><h2 id="oh"></h2><p id="op"></p></div><div id="otag" aria-hidden="true" hidden></div></header>
@@ -310,11 +313,18 @@ kbd.pb{background:var(--ink);color:#fff;border-bottom-color:#2b4452;border-radiu
     <fieldset id="fSize"><legend>Touch button size</legend><label><input type="radio" name="tsize" value="0.85"><span>Small</span></label><label><input type="radio" name="tsize" value="1"><span>Standard</span></label><label><input type="radio" name="tsize" value="1.2"><span>Large</span></label></fieldset>
     <fieldset id="fSide"><legend>Steer with</legend><label><input type="radio" name="tside" value="0"><span>Left thumb</span></label><label><input type="radio" name="tside" value="1"><span>Right thumb</span></label></fieldset>
   </div>
-  <fieldset id="fSound"><legend>Sound</legend><label><input type="radio" name="sound" value="1"><span>On</span></label><label><input type="radio" name="sound" value="0"><span>Off</span></label></fieldset>
   <p class="note">Stunt with Gas lifts the front wheel. Stunt with Brake lifts the back wheel. Both are for show: they never make you faster.</p>
   <table id="map"><thead><tr><th scope="col">Action</th><th scope="col">Keys</th><th scope="col">Xbox</th><th scope="col">PlayStation</th></tr></thead><tbody></tbody></table>
   <button class="go" type="button" data-back>Done</button>
   <button id="ctlReset" class="alt" type="button">Reset to defaults</button>
+</section>
+<section id="audio" class="panel" role="dialog" aria-label="Audio Settings" hidden>
+  <h2>Audio Settings</h2>
+  <fieldset id="fSound"><legend>Sound</legend><label><input type="radio" name="sound" value="1"><span>On</span></label><label><input type="radio" name="sound" value="0"><span>Off</span></label></fieldset>
+  <p id="audioNote" class="note" role="status"></p>
+  <div id="vols"></div>
+  <button class="go" type="button" data-back>Done</button>
+  <button id="audioReset" class="alt" type="button">Reset to defaults</button>
 </section>
 <section id="board" class="panel wide" role="dialog" aria-label="Leaderboard" hidden>
   <h2>Leaderboard</h2>
@@ -913,7 +923,7 @@ function buzz(ms,strong,weak){ // vibration, where the browser and controller ha
 function setDev(d){if(d==dev)return;dev=d;document.body.dataset.dev=d;if(d!='touch')for(const b of document.querySelectorAll('#pads .on'))b.classList.remove('on');prompts()}
 
 /* moving round the menus with a controller */
-const PANELS=['menu','pause','over','garage','circuit','board','rider','controls'];let shownAt=0;
+const PANELS=['menu','pause','over','garage','circuit','board','rider','controls','audio'];let shownAt=0;
 const openPanel=()=>PANELS.map($).find(p=>!p.hidden);
 const stops=()=>[...openPanel()?.querySelectorAll('button,input,summary')||[]].filter(e=>!e.disabled&&!e.closest('fieldset:disabled')&&e.getClientRects().length&&(e.type!='radio'||e.checked));
 function walk(d){
@@ -941,7 +951,7 @@ function confirm_(){
 function goBack(){ // B, Circle or Escape
   const id=openPanel()?.id;
   if(id=='rider'){if(!$('claim').disabled){racing=false;backFromName()}}
-  else if(id=='garage'&&buying){buying=false;drawGarage();$('see-'+viewing).focus({preventScroll:true})}else if(id=='garage'||id=='circuit'||id=='board'||id=='controls')back();else if(id=='pause')resume();else if(id=='over')menu()}
+  else if(id=='garage'&&buying){buying=false;drawGarage();$('see-'+viewing).focus({preventScroll:true})}else if(id=='garage'||id=='circuit'||id=='board'||id=='controls'||id=='audio')back();else if(id=='pause')resume();else if(id=='over')menu()}
 
 /* prompts for the device in the rider's hands */
 let hintKeys='';
@@ -958,7 +968,7 @@ function drawControls(){
   st.querySelector('span').textContent=p?`${gp.label} connected.`:gp.odd?"A controller is connected, but this browser doesn't recognise its button layout. Try the latest Chrome, Edge or Safari.":!navigator.getGamepads?"This browser doesn't support controllers.":'No controller found. Connect one by USB or Bluetooth, then press any button on it.';
   $('meters').hidden=!p;$('sens').value=ctl.sens;$('dead').value=ctl.dead;$('sensOut').textContent=ctl.sens+'%';$('deadOut').textContent=ctl.dead+'%';
   const check=(n,v)=>{for(const e of document.querySelectorAll(`[name=${n}]`))e.checked=+e.value==v};
-  check('map',ctl.map);document.body.classList.toggle('mapoff',!ctl.map);document.body.classList.toggle('mapbig',ctl.map==2);check('buzz',ctl.buzz);check('tsize',ctl.size);check('tside',ctl.side);check('sound',+snd.on);
+  check('map',ctl.map);document.body.classList.toggle('mapoff',!ctl.map);document.body.classList.toggle('mapbig',ctl.map==2);check('buzz',ctl.buzz);check('tsize',ctl.size);check('tside',ctl.side);
   $('fBuzz').disabled=p&&!gp.buzzes;$('buzzNote').hidden=!p||gp.buzzes;$('buzzNote').textContent="This browser can't make this controller vibrate.";
   document.body.style.setProperty('--ps',ctl.size);document.body.classList.toggle('swap',!!ctl.side);
   const col=dev=='pad'?gp.brand=='ps'?3:2:dev=='key'?1:0;
@@ -1299,30 +1309,45 @@ const ENGINES={
   zx4rr:{idle:1700,max:16400,on:{fire:[1,.72],pair:[.16,.9],odd:[.05,1]},off:{fire:[1,1.25],pair:[.3,1.2],odd:[.12,1.1]},pipe:[[1150,7,1.3],[3100,8,1.6],[190,-5,.8]],cut:[900,4200,3600],level:[.18,.17],air:[.05,3400],pop:[420,.07],lift:{flare:.42,slip:1650,bite:124,punch:.8}},
   zx6r:{idle:1450,max:15200,on:{fire:[1,.82],pair:[.34,.95],odd:[.13,1]},off:{fire:[1,1.3],pair:[.48,1.2],odd:[.2,1.1]},pipe:[[720,7,1.2],[2050,6,1.5],[150,1,.8]],cut:[700,3000,2900],level:[.155,.18],air:[.045,2500],pop:[260,.085],lift:{flare:.34,slip:1150,bite:92,punch:1}},
   zx10r:{idle:1200,max:13600,on:{fire:[.9,.95],pair:[.85,1],odd:[.3,1.05]},off:{fire:[.85,1.35],pair:[.9,1.25],odd:[.4,1.15]},pipe:[[330,8,1.1],[1050,5,1.3],[95,6,.9]],cut:[520,1900,2300],level:[.15,.2],air:[.06,1500],pop:[150,.1],lift:{flare:.25,slip:780,bite:62,punch:1.25}}};
+/* ---------- volume ----------
+   Every sound goes to one channel. The channels meet, peaks are rounded off, and the master volume comes last, so turning it down makes everything
+   quieter without changing how an engine sounds. 100% is as loud as the game has ever been. The ear hears loudness roughly as a square, and so do the sliders.
+   To add a kind of sound, give it a channel here and send it to this.bus[name] */
+const CHANNELS={master:'Master volume',engine:'Engine',stunt:'Stunts',curb:'Curb rumble',air:'Environment',hit:'Crashes',ui:'Menu and signals'};
+const VOL={master:50,engine:100,stunt:100,curb:100,air:100,hit:100,ui:100};
+const volumes=()=>{const o=store.get('audio',null)||{},v={};for(const k in VOL)v[k]=typeof o[k]=='number'&&isFinite(o[k])?Math.round(clamp(o[k],0,100)):VOL[k];v.back=typeof o.back=='number'&&o.back>0?Math.round(clamp(o.back,1,100)):v.master||VOL.master;return v}; // back: what the mute button returns to from 0%
+const loud=p=>(p/100)**2;
 const cycle=(c,s)=>{const n=97,re=new Float32Array(n),im=new Float32Array(n);for(let i=1;i<n;i++){const [a,p]=i%4==0?s.fire:i%2==0?s.pair:s.odd,v=a*(i%4==0?i/4:i%2==0?i/2:i)**-p,t=i*i*2.399;re[i]=v*Math.cos(t);im[i]=v*Math.sin(t)}return c.createPeriodicWave(re,im)}; // scattered phases keep the peaks down
-const snd={on:store.get('sound',true),engine:ENGINES[bikeId],rpm:1500,load:0,gear:0,dip:0,blip:0,popAt:0,wasLoad:0,roar:0,wh:0,t:0,lift:null,lifted:-9,landed:-9,
+const snd={on:store.get('sound',true),vol:volumes(),bus:{},sample:null,engine:ENGINES[bikeId],rpm:1500,load:0,gear:0,dip:0,blip:0,popAt:0,wasLoad:0,roar:0,wh:0,t:0,lift:null,lifted:-9,landed:-9,
   init(){if(this.ac){this.ac.resume().catch(()=>{});return}try{this.build(new (window.AudioContext||window.webkitAudioContext)())}catch{this.ac=null}},
   build(c){this.ac=c;
     const safe=c.createWaveShaper(),n=2049,curve=new Float32Array(n);for(let i=0;i<n;i++){const v=i/(n-1)*2-1,a=Math.abs(v);curve[i]=Math.sign(v)*(a<.6?a:.6+.36*Math.tanh((a-.6)/.36))}safe.curve=curve; // leaves normal levels alone and rounds off peaks, so sounds on top of each other can't clip
-    this.out=c.createGain();this.out.gain.value=this.on?.5:0;this.out.connect(safe).connect(c.destination);
+    this.out=c.createGain();this.out.gain.value=.5;this.main=c.createGain();this.main.gain.value=0;this.out.connect(safe).connect(this.main).connect(c.destination);
+    for(const k in CHANNELS)if(k!='master'){const q=this.bus[k]=c.createGain();q.gain.value=loud(this.vol[k]);q.connect(this.out)}
     const f=this.f=c.createBiquadFilter();f.type='lowpass';f.Q.value=.8;this.eg=c.createGain();this.eg.gain.value=0;
-    this.rings=[0,1,2].map(i=>{const q=c.createBiquadFilter();q.type=i==2?'lowshelf':'peaking';return q});this.rings[0].connect(this.rings[1]).connect(this.rings[2]).connect(f).connect(this.eg).connect(this.out);
+    this.rings=[0,1,2].map(i=>{const q=c.createBiquadFilter();q.type=i==2?'lowshelf':'peaking';return q});this.rings[0].connect(this.rings[1]).connect(this.rings[2]).connect(f).connect(this.eg).connect(this.bus.engine);
     this.o=[['on',1,.62],['on',1.0042,.38],['off',1,.8]].map(([w,m,v])=>{const o=c.createOscillator(),q=c.createGain();q.gain.value=w=='on'?0:v;o.connect(q).connect(this.rings[0]);o.start();return Object.assign(o,{w,m,v,q})});
     // tunnels answer back: two short echoes that feed each other
-    this.echo=c.createGain();this.echo.gain.value=0;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2600;this.eg.connect(this.echo).connect(soft);for(const [t,fb,v] of [[.047,.5,.5],[.083,.46,.42]]){const d=c.createDelay(.2),k=c.createGain(),q=c.createGain();d.delayTime.value=t;k.gain.value=fb;q.gain.value=v;soft.connect(d).connect(k).connect(d);d.connect(q).connect(this.out)}
+    this.echo=c.createGain();this.echo.gain.value=0;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2600;this.eg.connect(this.echo);const heard=this.heard=c.createGain();heard.gain.value=loud(this.vol.engine);this.echo.connect(heard).connect(soft);for(const [t,fb,v] of [[.047,.5,.5],[.083,.46,.42]]){const d=c.createDelay(.2),k=c.createGain(),q=c.createGain();d.delayTime.value=t;k.gain.value=fb;q.gain.value=v;soft.connect(d).connect(k).connect(d);d.connect(q).connect(this.bus.air)}
     this.voice();
-    const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.buf=b;const w=c.createBufferSource();w.buffer=b;w.loop=true;const wf=c.createBiquadFilter();wf.type='bandpass';wf.frequency.value=900;this.wg=c.createGain();this.wg.gain.value=0;w.connect(wf).connect(this.wg).connect(this.out);w.start();
-    const af=this.af=c.createBiquadFilter();af.type='bandpass';af.Q.value=1.1;this.ag=c.createGain();this.ag.gain.value=0;w.connect(af).connect(this.ag).connect(this.out); // air rushing into the intake
+    const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.buf=b;const w=c.createBufferSource();w.buffer=b;w.loop=true;const wf=c.createBiquadFilter();wf.type='bandpass';wf.frequency.value=900;this.wg=c.createGain();this.wg.gain.value=0;w.connect(wf).connect(this.wg).connect(this.bus.air);w.start();
+    const af=this.af=c.createBiquadFilter();af.type='bandpass';af.Q.value=1.1;this.ag=c.createGain();this.ag.gain.value=0;w.connect(af).connect(this.ag).connect(this.bus.engine); // air rushing into the intake
     // curbs: one knock per painted rib. The saw counts ribs, the shaper turns each count into a sharp knock that dies away
     const ribs=this.ribs=c.createOscillator(),knock=c.createWaveShaper(),kc=new Float32Array(1025);ribs.type='sawtooth';ribs.frequency.value=30;for(let i=0;i<1025;i++){const t=i/1024;kc[i]=Math.min(1,t*26)*Math.exp(-t*5.2)}knock.curve=kc;ribs.connect(knock);
     const grain=c.createGain(),gf=c.createBiquadFilter(),body=c.createBiquadFilter(),bg=c.createGain();this.cg=c.createGain();this.cg.gain.value=0;grain.gain.value=0;gf.type='bandpass';gf.frequency.value=420;gf.Q.value=.7;body.type='lowpass';body.frequency.value=210;bg.gain.value=.95;
-    knock.connect(grain.gain);w.connect(gf).connect(grain).connect(this.cg);knock.connect(body).connect(bg).connect(this.cg);const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=34;this.cg.connect(hp).connect(this.out);ribs.start();
+    knock.connect(grain.gain);w.connect(gf).connect(grain).connect(this.cg);knock.connect(body).connect(bg).connect(this.cg);const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=34;this.cg.connect(hp).connect(this.bus.curb);ribs.start();
     // the front tire scrubbing under a stoppie
-    const sf=this.sf=c.createBiquadFilter();sf.type='bandpass';sf.frequency.value=900;sf.Q.value=5;this.sg=c.createGain();this.sg.gain.value=0;w.connect(sf).connect(this.sg).connect(this.out)},
+    const sf=this.sf=c.createBiquadFilter();sf.type='bandpass';sf.frequency.value=900;sf.Q.value=5;this.sg=c.createGain();this.sg.gain.value=0;w.connect(sf).connect(this.sg).connect(this.bus.stunt);
+    this.level(.06)}, // the master starts at nothing and rises, so the first sound never jumps out
   // put the equipped motorcycle's engine in
   use(id){this.engine=ENGINES[id];if(this.ac)this.voice()},
   voice(){const E=this.engine;for(const o of this.o)o.setPeriodicWave(cycle(this.ac,E[o.w]));E.pipe.forEach(([hz,db,q],i)=>{const r=this.rings[i];r.frequency.value=hz;r.gain.value=db;r.Q.value=q})},
-  level(){if(this.ac)this.out.gain.setTargetAtTime(this.on?.5:0,this.ac.currentTime,.015)},
+  // glide to the volumes that are set: quick enough to feel instant, slow enough never to click
+  level(k=.02){if(!this.ac)return;const t=this.ac.currentTime,to=(p,v)=>p.setTargetAtTime(v,t,k);to(this.main.gain,this.on?loud(this.vol.master):0);for(const c in this.bus)to(this.bus[c].gain,loud(this.vol[c]));to(this.heard.gain,loud(this.vol.engine))},
+  silent(){return !this.on||!this.vol.master},
+  // play a little of a channel while its slider moves, since the menus are quiet
+  try(ch){this.init();if(!this.ac)return;const fresh=!this.sample||this.sample.ch!=ch||this.t>this.sample.end,at=fresh?this.t:this.sample.at;this.sample={ch,at,end:this.t+1.1,hit:fresh?-9:this.sample.hit};clearTimeout(this.hush);this.hush=setTimeout(()=>{this.sample=null;this.tick()},1100);
+    if(this.t-this.sample.hit<.34)return;const one={stunt:()=>this.clutch(.9,.8),hit:()=>this.hit(.5),ui:()=>this.beep(660)}[ch];if(one){this.sample.hit=this.t;one()}},
   // the sound and feel of a wheelie. It watches the bike and changes nothing on it
   feel(dt,gas){
     this.t+=dt;const live=state=='race'||state=='grid';
@@ -1332,41 +1357,42 @@ const snd={on:store.get('sound',true),engine:ENGINES[bikeId],rpm:1500,load:0,gea
     if(this.lift){const l=this.lift,t=l.t+=dt;extra=l.v*this.engine.lift.flare*(t<.08?t/.08:Math.exp(-(t-.08)/.17)-.16*Math.exp(-(((t-.42)/.13)**2)));if(t>1.3||P.crash||!live)this.lift=null} // revs jump as the clutch slips, drop a touch as it bites, then settle
     return extra},
   tick(dt=0){const gas=controls().gas,extra=this.feel(dt,gas);if(!this.ac)return;
-    const E=this.engine,t=this.ac.currentTime,live=state=='race'||state=='grid',quick=this.lift&&this.lift.t<.5?.014:.03,set=(p,v,k=quick)=>p.setTargetAtTime(v,t,k);
+    const E=this.engine,t=this.ac.currentTime,live=state=='race'||state=='grid',demo=!live&&this.sample&&this.t<this.sample.end&&!$('audio').hidden?this.sample.ch:'',revs=demo=='engine'||demo=='master',part=revs?(this.t-this.sample.at)%2.4:0, // demo: what a moving volume slider is playing
+      quick=this.lift&&this.lift.t<.5?.014:.03,set=(p,v,k=quick)=>p.setTargetAtTime(v,t,k);
     // load: how hard the engine is pulling. It follows the throttle, quickly when opened and a touch slower when shut
-    const pull=P.crash||P.fin&&state!='race'?0:P.shift>0&&state=='race'?0:gas;this.load+=(pull-this.load)*Math.min(1,dt/(pull>this.load?.035:.06));
+    const pull=revs?+(part<1.5):P.crash||P.fin&&state!='race'?0:P.shift>0&&state=='race'?0:gas;this.load+=(pull-this.load)*Math.min(1,dt/(pull>this.load?.035:.06));
     const racing=state=='race'&&!P.crash;
     if(P.gear!=this.gear){const up=P.gear>this.gear;if(racing&&P.v>600)up?this.shiftUp(gas):this.shiftDown();this.gear=P.gear}
     this.dip=Math.max(0,this.dip-dt);this.blip=Math.max(0,this.blip-dt);
-    const held=P.wh*(.045+.012*Math.sin(this.t*9)*gas),blip=this.blip>0?.13*Math.sin(Math.PI*this.blip/.2):0,lope=P.rpm<.3?.012*(Math.sin(this.t*23)+Math.sin(this.t*37.7)):0,
-      rpm=clamp(P.rpm*(1+held+lope)+extra+blip,0,1.06),flare=Math.max(0,extra),real=Math.max(E.idle*(1+lope),rpm*E.max);
+    const held=revs?0:P.wh*(.045+.012*Math.sin(this.t*9)*gas),blip=this.blip>0?.13*Math.sin(Math.PI*this.blip/.2):0,pr=revs?(part<1.5?.34+.36*part:.88-.6*(part-1.5)):P.rpm,lope=pr<.3?.012*(Math.sin(this.t*23)+Math.sin(this.t*37.7)):0,
+      rpm=clamp(pr*(1+held+lope)+extra+blip,0,1.06),flare=Math.max(0,extra),real=Math.max(E.idle*(1+lope),rpm*E.max);
     for(const o of this.o){set(o.frequency,real/120*o.m);set(o.q.gain,o.v*(o.w=='on'?Math.sqrt(this.load+flare*.6):Math.sqrt(Math.max(0,1-this.load))),.02)}
     const limit=racing&&P.rpm>=.995&&gas>.5?Math.sin(this.t*94)>-.1?1:.3:1; // the limiter cuts the spark about fifteen times a second
     set(this.f.frequency,E.cut[0]+rpm*(E.cut[1]+E.cut[2]*this.load)+flare*3800+220*P.wh*gas);
-    this.roar=live&&!P.crash?(E.level[0]*(.62+.38*rpm)+E.level[1]*this.load*(.55+.45*rpm)+flare*.22)*(this.dip>0?.3:1)*limit:0;set(this.eg.gain,this.roar,this.dip>0||limit<1?.008:.025);
-    set(this.ag.gain,live&&!P.crash?E.air[0]*this.load*rpm*rpm:0,.04);set(this.af.frequency,E.air[1]*(.55+.6*rpm),.05);
+    const heard=live&&!P.crash||revs;this.roar=heard?(E.level[0]*(.62+.38*rpm)+E.level[1]*this.load*(.55+.45*rpm)+flare*.22)*(this.dip>0?.3:1)*limit:0;set(this.eg.gain,this.roar,this.dip>0||limit<1?.008:.025);
+    set(this.ag.gain,heard?E.air[0]*this.load*rpm*rpm:0,.04);set(this.af.frequency,E.air[1]*(.55+.6*rpm),.05);
     set(this.echo.gain,live?[0,.85,.35][segAt(P.d).tun||0]:0,.06);
     // shutting the throttle at high revs leaves a little fuel to burn in the pipe: a few soft burbles, never a string of bangs
     if(racing&&this.wasLoad>.7&&this.load<=.7&&!P.shift&&gas<.2&&P.rpm>.5&&this.t>this.popAt){this.popAt=this.t+1.4;const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++)this.burble(.07+i*(.09+Math.random()*.07),E.pop[1]*(1-.2*i)*(.6+.5*P.rpm))}this.wasLoad=this.load;
-    set(this.wg.gain,live?(P.v/VMAX)**2*.16*(P.off?2:1):0,.04);
-    const r=P.v/VMAX,curb=state=='race'&&onCurb();if(curb)set(this.ribs.frequency,clamp(P.v/125,8,95),.01);set(this.cg.gain,curb?.95+.55*r:0,.006); // on and off at once
+    set(this.wg.gain,live?(P.v/VMAX)**2*.16*(P.off?2:1):demo=='air'?.13:0,.04);
+    const r=P.v/VMAX,curb=state=='race'&&onCurb();if(curb||demo=='curb')set(this.ribs.frequency,curb?clamp(P.v/125,8,95):48,.01);set(this.cg.gain,curb?.95+.55*r:demo=='curb'?1.2:0,.006); // on and off at once
     const scrub=live&&P.st>.12&&!P.crash?P.st*Math.min(1,P.v/3000):0;set(this.sg.gain,scrub*.34*(.85+.15*Math.sin(this.t*31)),.03);set(this.sf.frequency,620+1500*Math.min(1,r*1.6),.05)},
-  burble(at,v){if(!this.ac)return;const hz=this.engine.pop[0]*(.85+Math.random()*.35);this.puff(at,.055,v,hz*2.6,hz*1.3,1.6);this.thump(at,.06,v*.8,hz,hz*.55)},
-  shiftUp(gas){this.dip=.055;if(!this.ac)return;const hz=this.engine.pop[0];this.puff(.045,.05,.16*(.3+.7*gas),hz*3.2,hz*1.6,1.4);this.thump(0,.05,.14,hz*.55,hz*.35)}, // spark cut, then it bites again
-  shiftDown(){this.blip=.2;if(!this.ac)return;this.thump(.01,.05,.13,this.engine.pop[0]*.5,this.engine.pop[0]*.32)}, // the throttle blips to match the lower gear
+  burble(at,v){if(!this.ac)return;const hz=this.engine.pop[0]*(.85+Math.random()*.35);this.puff('engine',at,.055,v,hz*2.6,hz*1.3,1.6);this.thump('engine',at,.06,v*.8,hz,hz*.55)},
+  shiftUp(gas){this.dip=.055;if(!this.ac)return;const hz=this.engine.pop[0];this.puff('engine',.045,.05,.16*(.3+.7*gas),hz*3.2,hz*1.6,1.4);this.thump('engine',0,.05,.14,hz*.55,hz*.35)}, // spark cut, then it bites again
+  shiftDown(){this.blip=.2;if(!this.ac)return;this.thump('engine',.01,.05,.13,this.engine.pop[0]*.5,this.engine.pop[0]*.32)}, // the throttle blips to match the lower gear
   settle(v){const r=P.v/VMAX,any=.94+Math.random()*.12;v=.3+.7*v;buzz(90,.45*v,.25);if(!this.ac)return; // the back tire touches down, then the springs take the weight
-    this.puff(0,.06+.05*r,.42*v*(.4+.6*Math.min(1,r*2)),(1750+800*r)*any,(1300+500*r)*any,8);this.thump(.02,.2,.62*v,76*any,40);this.puff(.02,.13,.2*v,300,130,1,'lowpass')},
+    this.puff('stunt',0,.06+.05*r,.42*v*(.4+.6*Math.min(1,r*2)),(1750+800*r)*any,(1300+500*r)*any,8);this.thump('stunt',.02,.2,.62*v,76*any,40);this.puff('stunt',.02,.13,.2*v,300,130,1,'lowpass')},
   // one short sound: noise through a filter, or a falling tone. It fades in and out, so it never clicks
-  puff(at,len,v,from,to,Q,type='bandpass'){const c=this.ac,t=c.currentTime+at,s=c.createBufferSource(),f=c.createBiquadFilter(),q=c.createGain();s.buffer=this.buf;f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+len);
-    q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+Math.min(.012,len/4));q.gain.exponentialRampToValueAtTime(.0008,t+len);q.gain.linearRampToValueAtTime(0,t+len+.01);s.connect(f).connect(q).connect(this.out);s.start(t,Math.random()*1.5);s.stop(t+len+.02)},
-  thump(at,len,v,from,to){const c=this.ac,t=c.currentTime+at,o=c.createOscillator(),q=c.createGain();o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+.008);q.gain.exponentialRampToValueAtTime(.0008,t+len);q.gain.linearRampToValueAtTime(0,t+len+.01);o.connect(q).connect(this.out);o.start(t);o.stop(t+len+.02)},
+  puff(ch,at,len,v,from,to,Q,type='bandpass'){const c=this.ac,t=c.currentTime+at,s=c.createBufferSource(),f=c.createBiquadFilter(),q=c.createGain();s.buffer=this.buf;f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+len);
+    q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+Math.min(.012,len/4));q.gain.exponentialRampToValueAtTime(.0008,t+len);q.gain.linearRampToValueAtTime(0,t+len+.01);s.connect(f).connect(q).connect(this.bus[ch]);s.start(t,Math.random()*1.5);s.stop(t+len+.02)},
+  thump(ch,at,len,v,from,to){const c=this.ac,t=c.currentTime+at,o=c.createOscillator(),q=c.createGain();o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+.008);q.gain.exponentialRampToValueAtTime(.0008,t+len);q.gain.linearRampToValueAtTime(0,t+len+.01);o.connect(q).connect(this.bus[ch]);o.start(t);o.stop(t+len+.02)},
   clutch(v,gas){if(!this.ac)return;const L=this.engine.lift;v*=L.punch;const any=.95+Math.random()*.1,hz=L.slip*(.7+.5*P.rpm)*any;
-    this.puff(0,.15,.55*v,hz*.7,hz*1.5,2.2);this.puff(.02,.24,(.2+.4*gas)*v,420*any,190,1.1);this.thump(.07,.15,(.5+.3*gas)*v,L.bite*any*(1+.2*P.rpm),L.bite*.55)}, // slip, then bite
+    this.puff('stunt',0,.15,.55*v,hz*.7,hz*1.5,2.2);this.puff('stunt',.02,.24,(.2+.4*gas)*v,420*any,190,1.1);this.thump('stunt',.07,.15,(.5+.3*gas)*v,L.bite*any*(1+.2*P.rpm),L.bite*.55)}, // slip, then bite
   land(v){const rest=clamp((this.t-this.landed-.12)/.6,0,1);if(!rest)return;this.landed=this.t;buzz(90,.5,.2);if(!this.ac)return;
-    const r=P.v/VMAX,any=.94+Math.random()*.12;v=(.35+.65*v)*rest;this.puff(0,.07+.06*r,.5*v*(.5+.7*r),(1500+900*r)*any,(1150+600*r)*any,7);this.thump(.015,.17,.75*v,84*any,44);this.puff(.01,.1,.16*v,260,120,1,'lowpass')}, // tire, then suspension
-  beep(f){if(!this.ac)return;const c=this.ac,o=c.createOscillator(),q=c.createGain();o.frequency.value=f;q.gain.setValueAtTime(.35,c.currentTime);q.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(q).connect(this.out);o.start();o.stop(c.currentTime+.4)},
+    const r=P.v/VMAX,any=.94+Math.random()*.12;v=(.35+.65*v)*rest;this.puff('stunt',0,.07+.06*r,.5*v*(.5+.7*r),(1500+900*r)*any,(1150+600*r)*any,7);this.thump('stunt',.015,.17,.75*v,84*any,44);this.puff('stunt',.01,.1,.16*v,260,120,1,'lowpass')}, // tire, then suspension
+  beep(f){if(!this.ac)return;const c=this.ac,o=c.createOscillator(),q=c.createGain();o.frequency.value=f;q.gain.setValueAtTime(.35,c.currentTime);q.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(q).connect(this.bus.ui);o.start();o.stop(c.currentTime+.4)},
   tune(){if(this.ac)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.beep(f),i*110))},
-  hit(v){if(!this.ac)return;const c=this.ac,s=c.createBufferSource(),q=c.createGain();s.buffer=this.buf;q.gain.setValueAtTime(v*.7,c.currentTime);q.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6*v+.1);s.connect(q).connect(this.out);s.start();s.stop(c.currentTime+1)}};
+  hit(v){if(!this.ac)return;const c=this.ac,s=c.createBufferSource(),q=c.createGain();s.buffer=this.buf;q.gain.setValueAtTime(v*.7,c.currentTime);q.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6*v+.1);s.connect(q).connect(this.bus.hit);s.start();s.stop(c.currentTime+1)}};
 
 /* ---------- readouts ---------- */
 $('revs').innerHTML=Array.from({length:18},(_,i)=>`<i style="height:${38+i*3.6}%"></i>`).join('');
@@ -1406,7 +1432,7 @@ function hud(){
   if(t){const kmh=Math.round(cornerR(t.cu,bike.grip)*30)*10;put_(turnT,kmh>=Math.min(300,kmhTop(bike))?'Flat out':kmh+' km/h');turnS.style.transform=t.cu<0?'scaleX(-1)':'';$('turn').className=P.v/40>kmh+12?'hot':''}
   $('lights').hidden=state!='grid';if(state=='grid')[...$('lights').children].forEach((e,i)=>e.classList.toggle('on',lit>i));
   put_($("msg"),msgT>0?msg:"");$('rear').hidden=view>0;
-  const mute_=dev=='pad'&&snd.on&&snd.ac&&snd.ac.state!='running'&&performance.now()-shownAt>600; // some browsers don't count a controller as a click
+  const mute_=dev=='pad'&&!snd.silent()&&snd.ac&&snd.ac.state!='running'&&performance.now()-shownAt>600; // some browsers don't count a controller as a click
   $('hint').hidden=state=='paused'||!mute_&&(dev=='touch'||state!='grid'&&raceT>3);put_($('hint'),mute_?'Tap the screen or press any key once to turn the sound on.':hintKeys);
 }
 let lapCache,lapId;const store_lap=()=>{const k=lapKey();if(lapId!=k||P.rec){lapId=k;lapCache=store.get(k,null);P.rec=0}return lapCache};
@@ -1426,7 +1452,7 @@ function start(){readOpt();snd.init();fresh=null;state='grid';freshen();reset();
 const demo=()=>{P.d=30*SL;P.v=7000;P.gear=3;riders.forEach((r,i)=>{r.d=P.d+2200+i*2600;r.v=8000})}; // the ride behind the menu
 function menu(){state='menu';freshen();reset();demo();show('menu');notes()}
 let held='race';
-function pause(){if(state!='race'&&state!='grid')return;held=state;state='paused';keys={};show('pause');$('resume').focus()}
+function pause(){if(state!='race'&&state!='grid')return;held=state;state='paused';keys={};show('pause');$('resume').focus();snd.tick()} // quiet at once: a hidden page may not draw another frame
 function resume(){state=held;last=0;keys={};P.armed=0;snd.init();show();document.activeElement?.blur()}
 function personalBest(mode,uid){ // this rider's fastest full race on a board, in hundredths; null before the first one
   let best=1/0;for(const r of boards[mode]||[])if(r.laps==boardOf(mode).laps&&net.owner(r)==(uid||null))best=Math.min(best,cs100(r.t));
@@ -1805,6 +1831,7 @@ $('swap').onclick=()=>{racing=false;askName()};
 addEventListener('online',()=>net.flush());addEventListener('offline',drawSync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(net.err||net.jobs().length))net.flush()});
 addEventListener('storage',e=>{if(e.key&&!e.key.startsWith('coastgp.'))return; // another tab saved something
+  snd.on=store.get('sound',true);snd.vol=volumes();snd.level();drawAudio();
   net.load();drawSync();if(state!='menu'&&state!='over')return;
   freshen();notes();if(!$('garage').hidden)drawGarage();if(!$('board').hidden&&picked('scope')=='here')drawBoard()});
 
@@ -1866,15 +1893,27 @@ function drawPicks(){ // the two tiles on the main menu
 let from='menu';
 for(const b of document.querySelectorAll('[data-open]'))b.onclick=()=>{from=b.closest('.panel').id;const id=b.dataset.open;
   if(id=='board'){const at=from=='over'?boardOf(P.done.id):{circuit,cls:bikeId,mode:picked('mode')};for(const [n,v] of [['bcircuit',at.circuit],['bclass',at.cls],['bmode',at.mode]])document.querySelector(`[name=${n}][value=${v}]`).checked=true}
-  show(id);if(id=='garage'){viewing=bikeId;buying=false;garageSay=''}id=='garage'?drawGarage():id=='circuit'?drawCircuits():id=='board'?drawBoard():drawControls();$(id).scrollTop=0;$(id).querySelector('[data-back]').focus({preventScroll:true})};
-const back=()=>{show(from);notes();$({over:'again',pause:'resume'}[from]||'start').focus({preventScroll:true})};
+  show(id);if(id=='garage'){viewing=bikeId;buying=false;garageSay=''}id=='garage'?drawGarage():id=='circuit'?drawCircuits():id=='board'?drawBoard():id=='audio'?drawAudio():drawControls();$(id).scrollTop=0;$(id).querySelector('[data-back]').focus({preventScroll:true})};
+const back=()=>{show(from);snd.sample=null;notes();$({over:'again',pause:'resume'}[from]||'start').focus({preventScroll:true})};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=back;
 $('fBoard').onchange=$('fScope').onchange=$('fCircuit').onchange=$('fClass').onchange=drawBoard;$('menu').onchange=()=>{readOpt();notes()};
 $('name').oninput=e=>{const v=e.target.value.trim();store.set('name',v||'You');if(fresh)editRun(P.done.id,fresh,{name:v||'You'})};
 
 $('start').onclick=$('again').onclick=go;$('toMenu').onclick=$('quit').onclick=menu;$('resume').onclick=resume;$('pauseBtn').onclick=pause;
-const muteUI=()=>{$('mute').textContent=snd.on?'Sound on':'Sound off';$('mute').setAttribute('aria-pressed',!snd.on)};
-const mute=()=>{snd.on=!snd.on;store.set('sound',snd.on);snd.level();muteUI();drawControls()};
+/* audio settings */
+$('vols').innerHTML=Object.entries(CHANNELS).map(([k,n])=>`<label class="vol"><span>${n}</span><input type="range" id="vol-${k}" min="0" max="100" step="5" aria-label="${n}"><output></output></label>`).join('');
+const drawAudio=()=>{
+  for(const k in CHANNELS){const e=$('vol-'+k),v=snd.vol[k]+'%';e.value=snd.vol[k];e.nextElementSibling.textContent=v;e.setAttribute('aria-valuetext',v)}
+  for(const e of document.querySelectorAll('[name=sound]'))e.checked=+e.value==+!snd.silent();
+  $('audioNote').textContent=snd.silent()?'Sound is off. Turn it on to hear your changes.':snd.ac&&snd.ac.state!='running'&&dev=='pad'?'Tap the screen or press any key once to turn the sound on.':'';muteUI()};
+const muteUI=()=>{$('mute').textContent=snd.silent()?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',snd.silent())};
+const saveAudio=()=>{store.set('sound',snd.on);store.set('audio',snd.vol);snd.level();drawAudio()};
+const mute=()=>{if(snd.silent()){snd.on=true;if(!snd.vol.master)snd.vol.master=snd.vol.back}else snd.on=false;saveAudio()};
+let turned=-1e9; // when the master slider last moved. One sweep down to 0% is one move, and mute goes back to where it began
+for(const k in CHANNELS)$('vol-'+k).oninput=e=>{const v=+e.target.value;
+  if(k=='master'){const now=performance.now();if(now-turned>1500&&snd.vol.master)snd.vol.back=snd.vol.master;turned=now;if(v)snd.on=true}
+  snd.vol[k]=v;saveAudio();if(!snd.silent())snd.try(k)};
+$('audioReset').onclick=()=>{snd.vol={...VOL,back:VOL.master};snd.on=true;turned=-1e9;saveAudio();snd.try('master')};
 $('mute').onclick=e=>{mute();e.currentTarget.blur()};muteUI();
 const MAP={ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'wheelie',KeyC:'look'};
 const shift=d=>{if(opt.gears=='manual'&&state=='race'&&!P.crash){const n=clamp(P.gear+d,0,5);if(d>0||P.v/VMAX/bike.speed<bike.gears[n]){if(n!=P.gear)P.shift=.12;P.gear=n}}};
@@ -1883,7 +1922,7 @@ addEventListener('keydown',e=>{
   if(e.target.id=='riderName'&&e.code!='Escape'){if(e.code=='Enter'){e.preventDefault();claimName()}return}
   if(e.code=='Escape'&&!$('rider').hidden){if(!$('claim').disabled){racing=false;backFromName()}return}
   if(e.target.id=='name'){if(e.code=='Enter')e.target.blur();return}
-  if(e.code=='Escape'&&['garage','board','controls','over'].includes(openPanel()?.id)){goBack();return}
+  if(e.code=='Escape'&&['garage','circuit','board','controls','audio','over'].includes(openPanel()?.id)){goBack();return}
   const live=state=='race'||state=='grid';
   if(live&&MAP[e.code]&&!(e.code=='KeyC'&&(e.metaKey||e.ctrlKey))){keys[MAP[e.code]]=1;e.preventDefault()}
   if(e.repeat)return;
@@ -1892,15 +1931,15 @@ addEventListener('keydown',e=>{
   if(e.code=='Enter'&&!$('menu').hidden&&e.target.tagName!='BUTTON'){e.preventDefault();go()}
 });
 addEventListener('keyup',e=>{if(MAP[e.code])keys[MAP[e.code]]=0});
-addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();snd.sample=null;snd.tick()}});
 const touchy=()=>document.body.classList.add('touch');if(matchMedia('(pointer:coarse)').matches)touchy();
 addEventListener('touchstart',()=>{touchy();setDev('touch')},{passive:true});
 addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')setDev('key')});
 for(const n of ['pointerdown','keydown','touchend'])addEventListener(n,()=>{if(snd.ac&&snd.ac.state=='suspended')snd.ac.resume().catch(()=>{})},{passive:true});
 if(document.body.classList.contains('touch'))dev='touch';document.body.dataset.dev=dev;
 $('sens').oninput=e=>setCtl({sens:+e.target.value});$('dead').oninput=e=>setCtl({dead:+e.target.value});
-$('fMap').onchange=()=>setCtl({map:+picked('map')});$('fBuzz').onchange=()=>{setCtl({buzz:+picked('buzz')});buzzTest()};$('fSize').onchange=()=>setCtl({size:+picked('tsize')});$('fSide').onchange=()=>setCtl({side:+picked('tside')});$('fSound').onchange=()=>{if(+picked('sound')!=+snd.on)mute()};
-$('ctlReset').onclick=()=>{setCtl({...CTL});if(!snd.on)mute();drawControls()};
+$('fMap').onchange=()=>setCtl({map:+picked('map')});$('fBuzz').onchange=()=>{setCtl({buzz:+picked('buzz')});buzzTest()};$('fSize').onchange=()=>setCtl({size:+picked('tsize')});$('fSide').onchange=()=>setCtl({side:+picked('tside')});$('fSound').onchange=()=>{if(+picked('sound')!=+!snd.silent())mute()};
+$('ctlReset').onclick=()=>{setCtl({...CTL})};
 const buzzTest=()=>{const s=state;if(s=='menu')state='over';buzz(200,.6,.4);state=s};
 for(const b of document.querySelectorAll('#pads button')){const k=b.dataset.k,set=v=>{keys[k]=v;b.classList.toggle('on',!!v)};
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);set(1);if(k=='up')shift(1);if(k=='down')shift(-1)};
